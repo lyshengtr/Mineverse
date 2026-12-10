@@ -1,0 +1,343 @@
+---
+import Layout from "../layouts/Layout.astro";
+import BackLink from "../components/BackLink.astro";
+import Card from "../components/Card/index.astro";
+import { SITE } from "../site-config";
+import {
+  getDb,
+  getGuestbookPage,
+  Guestbook as GuestbookTable,
+  inArray,
+} from "../lib/db";
+import { HAS_DATABASE } from "../lib/db-env";
+import GuestbookCard from "../components/guestbook/GuestbookCard.astro";
+import GuestbookForm from "../components/guestbook/GuestbookForm.astro";
+import GuestbookPagination from "../components/guestbook/GuestbookPagination.astro";
+import GuestbookReply from "../components/guestbook/GuestbookReply.astro";
+import GuestbookReplyForm from "../components/guestbook/GuestbookReplyForm.astro";
+import {
+  messagesLabel,
+  parsePageParam,
+  type GuestbookEntry,
+} from "../lib/guestbook";
+import { cacheGuestbook } from "../lib/guestbook-cache";
+
+const requestedPage = parsePageParam(Astro.url.searchParams.get("page"));
+
+let totalEntries = 0;
+let totalPages = 1;
+let entries: GuestbookEntry[] = [];
+let replies: GuestbookEntry[] = [];
+let isAvailable = HAS_DATABASE;
+
+if (HAS_DATABASE) {
+  try {
+    ({
+      total: totalEntries,
+      entries,
+      totalPages,
+    } = await getGuestbookPage(requestedPage));
+
+    if (entries.length > 0) {
+      replies = await getDb()
+        .select()
+        .from(GuestbookTable)
+        .where(
+          inArray(
+            GuestbookTable.parentId,
+            entries.map((entry) => entry.id),
+          ),
+        )
+        .orderBy(GuestbookTable.createdAt);
+    }
+  } catch (error) {
+    console.error("Error loading the guestbook:", error);
+    isAvailable = false;
+  }
+}
+
+if (isAvailable) {
+  if (requestedPage > totalPages) {
+    return Astro.redirect(
+      totalPages === 1 ? "/guestbook/" : `/guestbook/?page=${totalPages}`,
+    );
+  }
+
+  Astro.response.headers.set(
+    "Cache-Control",
+    "public, max-age=0, stale-while-revalidate=60",
+  );
+  cacheGuestbook(Astro.cache);
+} else {
+  Astro.response.status = 503;
+  Astro.response.headers.set("Cache-Control", "no-store");
+}
+
+const repliesByParent = new Map<number, GuestbookEntry[]>();
+for (const reply of replies) {
+  if (reply.parentId === null) continue;
+  const siblings = repliesByParent.get(reply.parentId) ?? [];
+  siblings.push(reply);
+  repliesByParent.set(reply.parentId, siblings);
+}
+
+const newEntryPlaceholder: GuestbookEntry = {
+  id: 0,
+  name: "",
+  message: "",
+  website: "https://",
+  parentId: null,
+  heartCount: 0,
+  createdAt: new Date(),
+};
+---
+
+<Layout
+  title="Guestbook"
+  noindex={!HAS_DATABASE}
+  description={`Sign ${SITE.author.fullName}'s guestbook: leave a message or a reaction.`}
+>
+  <div class="flex flex-col items-center px-4 pt-8 pb-24">
+    <div class="w-full max-w-3xl mb-16">
+      <BackLink href="/" />
+    </div>
+
+    <Card height="h-auto" centerY class="max-w-3xl mb-4 min-h-44 text-center">
+      <div
+        slot="background"
+        id="guestbook-grid"
+        class="absolute inset-0 overflow-hidden pointer-events-none"
+        aria-hidden="true"
+      >
+      </div>
+      <div class="relative z-10">
+        <h1 class="text-darkslate-50 text-3xl font-bold tracking-tight mb-2">
+          Guestbook
+        </h1>
+        <p class="text-darkslate-50 text-sm leading-relaxed">
+          Drop a note, say hi, or share your thoughts. I read every message.
+        </p>
+      </div>
+    </Card>
+
+    {
+      isAvailable ? (
+        <>
+          <GuestbookForm class="max-w-3xl mb-12" />
+
+          <section class="w-full max-w-3xl">
+            <h2
+              id="entries-count"
+              class="text-darkslate-50 text-sm font-semibold mb-4"
+            >
+              {messagesLabel(totalEntries)}
+            </h2>
+
+            <div id="entries" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              {entries.length === 0 ? (
+                <p
+                  data-empty-state
+                  class="col-span-2 text-center py-20 text-darkslate-300 text-sm"
+                >
+                  No messages yet — be the first to leave one.
+                </p>
+              ) : (
+                entries.map((entry) => (
+                  <GuestbookCard
+                    entry={entry}
+                    replies={repliesByParent.get(entry.id)}
+                  />
+                ))
+              )}
+            </div>
+
+            <GuestbookPagination
+              currentPage={requestedPage}
+              totalPages={totalPages}
+            />
+          </section>
+
+          <template id="reply-form-template">
+            <GuestbookReplyForm />
+          </template>
+          <template id="entry-card-template">
+            <GuestbookCard entry={newEntryPlaceholder} />
+          </template>
+          <template id="reply-template">
+            <GuestbookReply entry={{ ...newEntryPlaceholder, parentId: 0 }} />
+          </template>
+        </>
+      ) : (
+        <p class="max-w-3xl text-center text-darkslate-300 text-sm">
+          {HAS_DATABASE
+            ? "The guestbook can't load right now. Try again in a few minutes."
+            : "The guestbook isn't set up yet. Check back soon."}
+        </p>
+      )
+    }
+  </div>
+</Layout>
+
+<script>
+  import { navigate } from "astro:transitions/client";
+  import { initCardGrids } from "../lib/card-grids";
+  import {
+    messagesLabel,
+    OWNER_HINT_COOKIE,
+    replyLabel,
+  } from "../lib/guestbook";
+  import {
+    createEntryElement,
+    createFormStatus,
+    deleteGuestbookEntry,
+    postGuestbookEntry,
+    refreshEntryTimes,
+  } from "../lib/guestbook-client";
+
+  const DELETE_BUTTON_CLASS =
+    "px-2 py-1 rounded-md text-darkslate-300 hover:text-red-400 hover:bg-darkslate-400/30 transition-colors text-xs";
+
+  let adminCheck: Promise<boolean> | undefined;
+
+  const isAdmin = (): Promise<boolean> => {
+    if (!document.cookie.includes(`${OWNER_HINT_COOKIE}=`)) {
+      return Promise.resolve(false);
+    }
+    adminCheck ??= fetch("/api/guestbook/session")
+      .then((response) => response.json() as Promise<{ admin?: boolean }>)
+      .then((session) => session.admin === true)
+      .catch(() => false);
+    return adminCheck;
+  };
+
+  const addDeleteButtons = (): void => {
+    document
+      .querySelectorAll<HTMLElement>("#entries article[data-entry-id]")
+      .forEach((article) => {
+        const footer = article.querySelector("footer");
+        if (!footer || footer.querySelector("[data-delete-button]")) return;
+        const button = document.createElement("button");
+        button.type = "button";
+        button.dataset.deleteButton = "";
+        button.className = DELETE_BUTTON_CLASS;
+        button.textContent = "Delete";
+        footer.append(button);
+      });
+  };
+
+  const handleDeleteClick = async (clickEvent: MouseEvent): Promise<void> => {
+    const target = clickEvent.target as HTMLElement | null;
+    const button = target?.closest<HTMLButtonElement>("[data-delete-button]");
+    const article = button?.closest<HTMLElement>("article[data-entry-id]");
+    if (!button || !article) return;
+
+    const isTopLevel = article.parentElement?.id === "entries";
+    const prompt = isTopLevel
+      ? "Delete this message and its replies?"
+      : "Delete this reply?";
+    if (!window.confirm(prompt)) return;
+
+    button.disabled = true;
+    const result = await deleteGuestbookEntry(
+      parseInt(article.dataset.entryId ?? "", 10),
+    );
+    if (result) {
+      button.disabled = false;
+      button.title = result.error;
+      return;
+    }
+
+    if (isTopLevel) {
+      article.remove();
+      if (!document.querySelector("#entries article[data-entry-id]")) {
+        await navigate(window.location.pathname + window.location.search);
+        return;
+      }
+      const heading = document.getElementById("entries-count");
+      if (heading) {
+        const remaining = parseInt(heading.textContent ?? "1", 10) - 1;
+        heading.textContent = messagesLabel(Math.max(0, remaining));
+      }
+      return;
+    }
+
+    const thread = article.closest<HTMLElement>("[data-reply-thread]");
+    article.remove();
+    const list = thread?.querySelector("[data-reply-list]");
+    const label = thread?.querySelector("[data-reply-label]");
+    if (list && label) label.textContent = replyLabel(list.children.length);
+  };
+
+  // The page is CDN-cached for everyone, so the owner controls are added in
+  // the browser once the session endpoint confirms the owner is logged in.
+  const revealOwnerControls = async (): Promise<void> => {
+    if (!(await isAdmin())) return;
+    addDeleteButtons();
+
+    const threads = document.querySelectorAll<HTMLElement>(
+      "#entries [data-reply-thread]",
+    );
+    const formTemplate = document.getElementById(
+      "reply-form-template",
+    ) as HTMLTemplateElement | null;
+    if (!formTemplate) return;
+
+    threads.forEach((thread) => {
+      if (thread.querySelector("[data-reply-form]")) return;
+      thread.hidden = false;
+      thread
+        .querySelector("[data-reply-body]")
+        ?.append(formTemplate.content.cloneNode(true));
+    });
+  };
+
+  const handleReplySubmit = async (submitEvent: SubmitEvent): Promise<void> => {
+    const form = submitEvent.target;
+    if (!(form instanceof HTMLFormElement)) return;
+    if (!form.matches("[data-reply-form]")) return;
+    submitEvent.preventDefault();
+
+    const thread = form.closest<HTMLElement>("[data-reply-thread]");
+    if (!thread) return;
+
+    const { showError, setSubmitting } = createFormStatus(form);
+    showError(null);
+
+    const message = (new FormData(form).get("message") ?? "").toString().trim();
+    if (!message) {
+      showError("Message is required");
+      return;
+    }
+
+    setSubmitting(true);
+    const result = await postGuestbookEntry({
+      message,
+      parentId: parseInt(thread.dataset.parentId ?? "", 10),
+    });
+    setSubmitting(false);
+
+    if ("error" in result) {
+      showError(result.error);
+      return;
+    }
+
+    const list = thread.querySelector("[data-reply-list]");
+    const reply = createEntryElement("reply-template", result.entry);
+    if (list && reply) list.append(reply);
+    addDeleteButtons();
+
+    const label = thread.querySelector("[data-reply-label]");
+    if (list && label) label.textContent = replyLabel(list.children.length);
+
+    form.reset();
+  };
+
+  document.addEventListener("submit", handleReplySubmit);
+  document.addEventListener("click", (clickEvent) => {
+    void handleDeleteClick(clickEvent);
+  });
+  document.addEventListener("astro:page-load", revealOwnerControls);
+  document.addEventListener("astro:page-load", refreshEntryTimes);
+  document.addEventListener("guestbook:entry-added", revealOwnerControls);
+  initCardGrids();
+</script>

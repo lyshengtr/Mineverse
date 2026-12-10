@@ -1,0 +1,10 @@
+---
+import PlaygroundShell from "../../components/PlaygroundShell.astro";
+import ArrayGlowComponent from "../../components/playground/arrayGlow";
+
+export const prerender = true;
+---
+
+<PlaygroundShell>
+  <ArrayGlowComponent client:load />
+</PlaygroundShell>

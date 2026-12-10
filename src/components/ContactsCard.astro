@@ -1,0 +1,96 @@
+---
+import { Icon } from "astro-icon/components";
+import Card from "./Card/index.astro";
+import { SITE } from "../site-config";
+import { PROFILES } from "../lib/profiles";
+
+const socialLinkClass =
+  "hit-area-y inline-block w-fit text-darkslate-100 hover:text-primary-400 hover:translate-x-0.5 transition-all duration-150";
+---
+
+<Card colSpan="md:col-span-1" rowSpan="md:row-span-4" class="pad-lg">
+  <div class="h-full">
+    <header class="flex items-center">
+      <h2 class="text-darkslate-50 text-xl font-bold">
+        Let's start working together!
+      </h2>
+    </header>
+    <address class="flex flex-col mt-4 fit-box">
+      <h2 class="text-darkslate-300">Contact Details</h2>
+      <div class="flex items-center gap-1.5">
+        <p
+          class="text-sm break-words fit-line [--fit-min:0.75rem] [--fit-max:0.875rem] [--fit-ratio:14.2] [--fit-reserve:24px]"
+        >
+          {SITE.links.email}
+        </p>
+        <button
+          type="button"
+          class="copy-email hit-area flex-none p-0.5 -m-0.5 text-darkslate-300 hover:text-primary-400 focus-visible:text-primary-400 transition-colors duration-150"
+          data-email={SITE.links.email}
+          aria-label="Copy email address"
+          title="Copy email"
+        >
+          <Icon name="pixel-copy" class="copy-icon block w-3.5 h-3.5" />
+          <Icon name="pixel-check" class="check-icon hidden w-3.5 h-3.5 text-primary-400" />
+          <span class="sr-only" aria-live="polite"></span>
+        </button>
+      </div>
+      <p>{SITE.location.countryName}</p>
+    </address>
+    <div class="flex flex-col mt-4 w-fit">
+      <h2 class="text-darkslate-300">Find me on</h2>
+      <ul>
+        {
+          PROFILES.map(({ label, href }) => (
+            <li>
+              <a
+                href={href}
+                target="_blank"
+                rel="me noopener"
+                class={socialLinkClass}
+              >
+                {label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </div>
+</Card>
+
+<script>
+  const RESET_MS = 1500;
+
+  document.addEventListener("click", async (event) => {
+    const button = (event.target as Element).closest<HTMLButtonElement>(
+      ".copy-email",
+    );
+    if (!button?.dataset.email) return;
+
+    try {
+      await navigator.clipboard.writeText(button.dataset.email);
+    } catch {
+      return;
+    }
+    const status = button.querySelector(".sr-only");
+    button.classList.add("is-copied");
+    if (status) status.textContent = "Email copied";
+    clearTimeout(Number(button.dataset.timer));
+    button.dataset.timer = String(
+      window.setTimeout(() => {
+        button.classList.remove("is-copied");
+        if (status) status.textContent = "";
+      }, RESET_MS),
+    );
+  });
+</script>
+
+<style>
+  .copy-email.is-copied :global(.copy-icon) {
+    display: none;
+  }
+  .copy-email.is-copied :global(.check-icon) {
+    display: block;
+  }
+</style>

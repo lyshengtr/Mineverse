@@ -1,0 +1,286 @@
+---
+import Card from "./Card/index.astro";
+import ClockReading from "./ClockReading.astro";
+import { SITE } from "../site-config";
+
+const LABEL =
+  "text-xs font-medium uppercase tracking-widest text-darkslate-300";
+const PILL =
+  "hit-area border rounded px-1.5 leading-[14px] text-xs transition-colors";
+---
+
+<script>
+  import {
+    MINUTES_PER_DAY,
+    formatTimeIn,
+    getTimezoneAbbreviation,
+    minutesIntoDay,
+  } from "../lib/timezone";
+  import { daylightCurve } from "../lib/daylight";
+
+  const SCRUB_STEP = 15;
+  const LARGE_STEP = 60;
+  const PERIODS: [number, string][] = [
+    [5, "Night"],
+    [7, "Dawn"],
+    [12, "Morning"],
+    [17, "Afternoon"],
+    [21, "Evening"],
+    [24, "Night"],
+  ];
+
+  let tickTimeout: ReturnType<typeof setTimeout>;
+
+  const scheduleTick = () => {
+    tickTimeout = setTimeout(() => {
+      updateClocks();
+      scheduleTick();
+    }, 60_000 - (Date.now() % 60_000));
+  };
+  let use24HourOverride: boolean | null = null;
+  let previewMinutes: number | null = null;
+
+  function testTimezone(param: string): string | null {
+    if (!import.meta.env.DEV) return null;
+    const timezone = new URLSearchParams(location.search).get(param);
+    if (!timezone) return null;
+    try {
+      new Intl.DateTimeFormat("en-US", { timeZone: timezone });
+      return timezone;
+    } catch {
+      return null;
+    }
+  }
+
+  const visitorTimezone = () =>
+    testTimezone("tz") ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const timezoneOf = (clock: HTMLElement) =>
+    clock.dataset.timezone
+      ? (testTimezone("home-tz") ?? clock.dataset.timezone)
+      : visitorTimezone();
+  const wrapMinutes = (minutes: number) =>
+    ((((minutes + MINUTES_PER_DAY / 2) % MINUTES_PER_DAY) + MINUTES_PER_DAY) %
+      MINUTES_PER_DAY) -
+    MINUTES_PER_DAY / 2;
+  const stripFrom = (event: Event) =>
+    (event.target as Element | null)?.closest<HTMLElement>(
+      "[data-clock-strip]",
+    );
+
+  function uses24HourFormat(): boolean {
+    if (use24HourOverride !== null) return use24HourOverride;
+    return !new Intl.DateTimeFormat(navigator.language, { hour: "numeric" })
+      .formatToParts(new Date())
+      .some((part) => part.type === "dayPeriod");
+  }
+
+  function getOffsetLabel(from: string, to: string, date: Date): string {
+    const diff = wrapMinutes(
+      minutesIntoDay(from, date) - minutesIntoDay(to, date),
+    );
+    if (diff === 0) return "same timezone";
+
+    const hours = Math.floor(Math.abs(diff) / 60);
+    const minutes = Math.abs(diff) % 60;
+    const label = minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+    return diff > 0 ? `${label} ahead of you` : `${label} behind you`;
+  }
+
+  function renderClock(clock: HTMLElement, date: Date, use24Hour: boolean) {
+    const timezone = timezoneOf(clock);
+    const time = clock.querySelector<HTMLTimeElement>("[data-clock-time]");
+    const zone = clock.querySelector("[data-clock-zone]");
+    const strip = clock.querySelector<HTMLElement>("[data-clock-strip]");
+
+    if (time) {
+      time.textContent = formatTimeIn(
+        timezone,
+        date,
+        !use24Hour,
+        navigator.language,
+      );
+      time.dateTime = date.toISOString();
+    }
+    if (zone) zone.textContent = getTimezoneAbbreviation(timezone, date);
+    if (!strip) return;
+
+    const minutes = minutesIntoDay(timezone, date);
+    const cells = strip.querySelectorAll<HTMLElement>(".hour-cell");
+    daylightCurve(timezone, date).forEach(({ isDay, height }, index) => {
+      cells[index]?.style.setProperty("--bar", `${height}px`);
+      cells[index]?.classList.toggle("is-day", isDay);
+    });
+    strip.style.setProperty("--now", String(minutes / MINUTES_PER_DAY));
+    strip.setAttribute("aria-valuenow", String(minutes));
+
+    const hour = Math.floor(minutes / 60);
+    const period = PERIODS.find(([until]) => hour < until)?.[1] ?? "Night";
+    strip.title = `${period} ${clock.dataset.place} · drag to compare`;
+    strip.setAttribute(
+      "aria-label",
+      `${period} ${clock.dataset.place}. Drag or use the arrow keys to compare times`,
+    );
+    strip.hidden = false;
+  }
+
+  function updateClocks() {
+    const date = new Date(Date.now() + (previewMinutes ?? 0) * 60_000);
+    const use24Hour = uses24HourFormat();
+    const clocks = [...document.querySelectorAll<HTMLElement>("[data-clock]")];
+    clocks.forEach((clock) => renderClock(clock, date, use24Hour));
+
+    const comparison = clocks
+      .map(
+        (clock) =>
+          `${clock.querySelector("[data-clock-time]")?.textContent} ${clock.dataset.place}`,
+      )
+      .join(", ");
+    clocks.forEach((clock) =>
+      clock
+        .querySelector("[data-clock-strip]")
+        ?.setAttribute("aria-valuetext", comparison),
+    );
+    const isPreviewing = previewMinutes !== null;
+    document
+      .querySelector("[data-clock-group]")
+      ?.toggleAttribute("data-previewing", isPreviewing);
+    const reset = document.getElementById("clockReset");
+    if (reset) reset.hidden = !isPreviewing;
+
+    const [home, visitor] = clocks.map(timezoneOf);
+    const offset = document.getElementById("offsetDisplay");
+    if (offset && home && visitor)
+      offset.textContent = getOffsetLabel(home, visitor, date);
+
+    const toggle = document.getElementById("formatToggle");
+    if (toggle) toggle.textContent = use24Hour ? "12h" : "24h";
+  }
+
+  function preview(minutes: number | null) {
+    previewMinutes = minutes === null ? null : wrapMinutes(minutes);
+    updateClocks();
+  }
+
+  function scrub(strip: HTMLElement, clientX: number) {
+    const clock = strip.closest<HTMLElement>("[data-clock]");
+    if (!clock) return;
+    const { left, width } = strip.getBoundingClientRect();
+    const fraction = Math.min(1, Math.max(0, (clientX - left) / width));
+    const target = Math.min(
+      MINUTES_PER_DAY - SCRUB_STEP,
+      Math.round((fraction * MINUTES_PER_DAY) / SCRUB_STEP) * SCRUB_STEP,
+    );
+    preview(target - minutesIntoDay(timezoneOf(clock), new Date()));
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    const strip = stripFrom(event);
+    if (!strip) return;
+    strip.setPointerCapture(event.pointerId);
+    scrub(strip, event.clientX);
+  });
+
+  document.addEventListener("pointermove", (event) => {
+    const strip = stripFrom(event);
+    if (strip?.hasPointerCapture(event.pointerId)) scrub(strip, event.clientX);
+  });
+
+  document.addEventListener("dblclick", (event) => {
+    if (stripFrom(event)) preview(null);
+  });
+
+  document.addEventListener("click", (event) => {
+    if ((event.target as Element | null)?.closest("#clockReset")) preview(null);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (!stripFrom(event)) return;
+    if (event.key === "Escape") return preview(null);
+    const direction = {
+      ArrowRight: 1,
+      ArrowUp: 1,
+      ArrowLeft: -1,
+      ArrowDown: -1,
+    }[event.key];
+    if (!direction) return;
+    event.preventDefault();
+    const step = event.shiftKey ? LARGE_STEP : SCRUB_STEP;
+    preview((previewMinutes ?? 0) + direction * step);
+  });
+
+  document.addEventListener("astro:page-load", () => {
+    updateClocks();
+    scheduleTick();
+
+    document.getElementById("formatToggle")?.addEventListener("click", () => {
+      use24HourOverride = !uses24HourFormat();
+      updateClocks();
+    });
+  });
+
+  document.addEventListener("astro:before-swap", () => {
+    clearTimeout(tickTimeout);
+    previewMinutes = null;
+  });
+</script>
+
+<Card
+  colSpan="lg:col-span-1"
+  rowSpan="md:row-span-2"
+  padding="p-4"
+  nsPadY="1rem"
+>
+  <div data-clock-group class="flex flex-col h-full justify-center">
+    <ClockReading
+      timezone={SITE.location.timezone}
+      place={`in ${SITE.location.countryName}`}
+    >
+      <div class="flex items-center gap-1.5 self-stretch">
+        <span
+          class="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse flex-shrink-0"
+        ></span>
+        <span class={LABEL}>in {SITE.location.countryName}</span>
+        <div class="ml-auto flex items-center gap-1.5">
+          <button
+            id="clockReset"
+            type="button"
+            hidden
+            aria-label="Back to the current time"
+            title="Back to the current time"
+            class:list={[
+              PILL,
+              "text-primary-500 border-primary-500 hover:text-darkslate-50",
+            ]}
+          >
+            ↺
+          </button>
+          <button
+            id="formatToggle"
+            type="button"
+            class:list={[
+              LABEL,
+              PILL,
+              "hover:text-darkslate-50 border-darkslate-400 hover:border-darkslate-200",
+            ]}
+          >
+            24h
+          </button>
+        </div>
+      </div>
+    </ClockReading>
+
+    <div class="flex items-center gap-2">
+      <div class="flex-1 h-px bg-darkslate-400 opacity-40"></div>
+      <span
+        id="offsetDisplay"
+        class="inline-block min-w-[13ch] text-center text-xs text-darkslate-300 whitespace-nowrap"
+        >&nbsp;</span
+      >
+      <div class="flex-1 h-px bg-darkslate-400 opacity-40"></div>
+    </div>
+
+    <ClockReading place="where you are">
+      <span class={LABEL}>where you are</span>
+    </ClockReading>
+  </div>
+</Card>

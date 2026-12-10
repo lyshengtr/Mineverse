@@ -1,0 +1,23 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import LayoutWork from "../../layouts/LayoutWork.astro";
+import { SITE } from "../../site-config";
+
+export const prerender = true;
+
+export async function getStaticPaths() {
+  if (!SITE.works.detailPages) return [];
+  return (await getCollection("works")).map(({ id }) => ({
+    params: { id },
+  }));
+}
+
+const entry = await getEntry("works", Astro.params.id);
+if (!entry) throw new Error(`Missing work entry: ${Astro.params.id}`);
+
+const { Content } = await render(entry);
+---
+
+<LayoutWork work={entry.data}>
+  <Content />
+</LayoutWork>

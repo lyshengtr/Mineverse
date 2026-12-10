@@ -1,0 +1,263 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import BackLink from "../components/BackLink.astro";
+import { illustrationsAll } from "../lib/illustrations";
+import { pixelPlaceholder } from "../lib/placeholder";
+import { SITE } from "../site-config";
+
+export const prerender = true;
+
+const works = await Promise.all(
+  illustrationsAll.map(async (work) => ({
+    ...work,
+    placeholder: await pixelPlaceholder(work.src),
+  })),
+);
+---
+
+<script>
+  import { prefersReducedMotion } from "../lib/motion-gate";
+  import { wait } from "../lib/helpers";
+
+  const STEPS = [32, 64, 128];
+  const STEP_MS = 90;
+
+  async function ready(img: HTMLImageElement) {
+    if (!img.complete) {
+      await new Promise((resolve) => {
+        img.addEventListener("load", resolve, { once: true });
+        img.addEventListener("error", resolve, { once: true });
+      });
+    }
+    await img.decode().catch(() => {});
+  }
+
+  async function pixelate(item: HTMLElement, img: HTMLImageElement) {
+    const { width, height } = item.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    const canvas = document.createElement("canvas");
+    canvas.className = "reveal-canvas";
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    const ctx = canvas.getContext("2d")!;
+    ctx.imageSmoothingEnabled = false;
+
+    const small = document.createElement("canvas");
+    const sctx = small.getContext("2d")!;
+    sctx.imageSmoothingQuality = "high";
+    item.appendChild(canvas);
+
+    for (const cols of STEPS) {
+      small.width = cols;
+      small.height = Math.max(1, Math.round((cols * height) / width));
+      sctx.drawImage(img, 0, 0, small.width, small.height);
+      ctx.drawImage(small, 0, 0, canvas.width, canvas.height);
+      await wait(STEP_MS);
+    }
+    return canvas;
+  }
+
+  async function reveal(item: HTMLElement) {
+    const img = item.querySelector<HTMLImageElement>(".reveal-image");
+    if (!img) return;
+    await ready(img);
+
+    const canPixelate = img.naturalWidth > 0 && !prefersReducedMotion();
+    const canvas = canPixelate
+      ? await pixelate(item, img).catch(() => null)
+      : null;
+
+    item.classList.add("is-revealed");
+    canvas?.remove();
+  }
+
+  function initReveal() {
+    const items = document.querySelectorAll<HTMLElement>(
+      ".masonry-item:not(.is-revealed)",
+    );
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          observer.unobserve(entry.target);
+          reveal(entry.target as HTMLElement);
+        }
+      },
+      { threshold: 0.15 },
+    );
+    items.forEach((item) => observer.observe(item));
+  }
+
+  function initLightbox(signal: AbortSignal) {
+    const overlay = document.getElementById("lightbox-overlay") as HTMLElement;
+    const lightboxImg = document.getElementById(
+      "lightbox-img",
+    ) as HTMLImageElement;
+    const lightboxAlt = document.getElementById("lightbox-alt") as HTMLElement;
+
+    function open(src: string, alt: string) {
+      lightboxImg.src = src;
+      lightboxImg.alt = alt;
+      lightboxAlt.textContent = alt;
+      overlay.classList.remove("opacity-0", "pointer-events-none");
+      overlay.classList.add("opacity-100");
+      document.body.style.overflow = "hidden";
+    }
+
+    function close() {
+      overlay.classList.add("opacity-0", "pointer-events-none");
+      overlay.classList.remove("opacity-100");
+      document.body.style.overflow = "";
+    }
+
+    document.querySelectorAll<HTMLElement>(".masonry-item").forEach((item) => {
+      item.addEventListener("click", () => {
+        const img = item.querySelector<HTMLImageElement>(".reveal-image");
+        if (img) open(img.src, img.alt);
+      });
+    });
+
+    overlay.addEventListener("click", (e) => {
+      if (e.target === overlay) close();
+    });
+
+    document.addEventListener(
+      "keydown",
+      (e) => {
+        if (e.key === "Escape") close();
+      },
+      { signal },
+    );
+
+    document.getElementById("lightbox-close")?.addEventListener("click", close);
+  }
+
+  let pageListeners: AbortController | undefined;
+
+  document.addEventListener("astro:page-load", () => {
+    pageListeners?.abort();
+    if (!document.querySelector(".masonry")) return;
+    pageListeners = new AbortController();
+    initReveal();
+    initLightbox(pageListeners.signal);
+  });
+</script>
+
+<Layout
+  title="Design works"
+  description={`Illustration, branding and UI design work by ${SITE.author.fullName}.`}
+  hideSoundToggle={true}
+>
+  <div
+    id="lightbox-overlay"
+    class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-black/90 opacity-0 pointer-events-none transition-opacity duration-300 p-4"
+  >
+    <button
+      id="lightbox-close"
+      class="absolute top-4 right-4 text-white/60 hover:text-white transition-colors text-sm border border-white/20 hover:border-white/50 rounded-lg px-3 py-1.5"
+    >
+      esc
+    </button>
+    <img
+      id="lightbox-img"
+      src=""
+      alt=""
+      class="max-w-full max-h-[85vh] rounded-xl object-contain shadow-2xl"
+    />
+    <p id="lightbox-alt" class="mt-4 text-white/40 text-xs"></p>
+  </div>
+
+  <main class="w-full max-w-5xl mx-auto px-6 py-10 text-darkslate-50">
+    <BackLink href="/" class="mb-8" />
+
+    <h1 class="text-4xl font-bold mb-2">Design works</h1>
+    <p class="text-darkslate-300 text-sm mb-10">
+      Illustrations, logos, explorations and graphic work I've done over the
+      years.
+    </p>
+
+    <div class="masonry">
+      {
+        works.map(({ src, alt, placeholder }, i) => (
+          <div class="masonry-item">
+            <img class="reveal-placeholder" src={placeholder} alt="" />
+            <Image
+              src={src}
+              alt={alt}
+              class="reveal-image w-full h-auto object-cover"
+              loading={i < 6 ? "eager" : "lazy"}
+              decoding="async"
+            />
+          </div>
+        ))
+      }
+    </div>
+  </main>
+</Layout>
+
+<style>
+  .masonry {
+    columns: 1;
+    column-gap: 1rem;
+  }
+
+  @media (min-width: 640px) {
+    .masonry {
+      columns: 2;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .masonry {
+      columns: 3;
+    }
+  }
+
+  .masonry-item {
+    break-inside: avoid;
+    margin-bottom: 1rem;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    position: relative;
+    cursor: zoom-in;
+  }
+
+  .masonry-item :global(img),
+  .masonry-item :global(canvas) {
+    display: block;
+  }
+  .reveal-placeholder,
+  .masonry-item :global(.reveal-canvas) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+  .masonry-item :global(.reveal-image) {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+    transition:
+      transform 0.4s ease,
+      filter 0.4s ease;
+  }
+  .masonry-item.is-revealed :global(.reveal-image) {
+    opacity: 1;
+  }
+  .masonry-item.is-revealed .reveal-placeholder {
+    visibility: hidden;
+  }
+
+  .masonry-item:hover :global(.reveal-image) {
+    transform: scale(1.03);
+    filter: brightness(1.1);
+  }
+
+  @media (scripting: none) {
+    .masonry-item :global(.reveal-image) {
+      opacity: 1;
+    }
+  }
+</style>

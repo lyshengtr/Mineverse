@@ -1,0 +1,183 @@
+---
+import Card from "../Card/index.astro";
+import GuestbookEntryMeta from "./GuestbookEntryMeta.astro";
+import GuestbookThread from "./GuestbookThread.astro";
+import { rotationFromSeed, type GuestbookEntry } from "../../lib/guestbook";
+
+interface Props {
+  entry: GuestbookEntry;
+  replies?: GuestbookEntry[];
+}
+
+const { entry, replies = [] } = Astro.props;
+---
+
+<article
+  data-entry-id={entry.id}
+  class="min-w-0"
+  style={`--tilt: ${rotationFromSeed(entry.id)}deg;`}
+>
+  <Card>
+    <div class="flex flex-col gap-3 h-full">
+      <p
+        data-entry-message
+        class="text-darkslate-100 text-sm leading-relaxed whitespace-pre-wrap flex-1"
+      >
+        {entry.message}
+      </p>
+      <footer
+        class="flex items-center gap-2.5 pt-2 border-t border-darkslate-400/50"
+      >
+        <GuestbookEntryMeta entry={entry} />
+      </footer>
+      <GuestbookThread parentId={entry.id} replies={replies} />
+    </div>
+  </Card>
+</article>
+
+<script>
+  import { ALREADY_HEARTED_STATUS } from "../../lib/guestbook";
+  import { HEARTBEAT, play } from "../../lib/sound";
+
+  const STORAGE_KEY = "guestbookHearts";
+
+  const readHearted = (): string[] => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw) as unknown;
+      return Array.isArray(parsed) ? (parsed as string[]) : [];
+    } catch {
+      return [];
+    }
+  };
+
+  const writeHearted = (ids: string[]): void => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch {}
+  };
+
+  const playHeartbeat = () => play(HEARTBEAT);
+
+  const pendingButtons = new WeakSet<HTMLButtonElement>();
+
+  const showHeartCount = (button: HTMLButtonElement, count: number): void => {
+    button.dataset.heartCount = String(count);
+    const countEl = button.querySelector<HTMLElement>(".heart-count");
+    if (countEl) countEl.textContent = String(count);
+  };
+
+  const fireAnimation = (button: HTMLButtonElement): void => {
+    button.classList.remove("is-firing");
+    void button.offsetWidth;
+    button.classList.add("is-firing");
+    window.setTimeout(() => button.classList.remove("is-firing"), 700);
+  };
+
+  const initButtonState = (button: HTMLButtonElement): void => {
+    const article = button.closest<HTMLElement>("article[data-entry-id]");
+    const entryId = article?.dataset.entryId;
+    if (!entryId) return;
+    const hearted = readHearted();
+    if (hearted.includes(entryId)) button.classList.add("is-active");
+  };
+
+  const handleHeartClick = async (button: HTMLButtonElement): Promise<void> => {
+    const article = button.closest<HTMLElement>("article[data-entry-id]");
+    const entryId = article?.dataset.entryId;
+    if (!entryId) return;
+
+    const hearted = readHearted();
+    fireAnimation(button);
+    playHeartbeat();
+
+    if (hearted.includes(entryId)) return;
+
+    writeHearted([...hearted, entryId]);
+    button.classList.add("is-active");
+
+    const optimistic = parseInt(button.dataset.heartCount ?? "0", 10) + 1;
+    showHeartCount(button, optimistic);
+    pendingButtons.add(button);
+
+    try {
+      const response = await fetch("/api/reactions", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: parseInt(entryId, 10) }),
+      });
+      if (response.status === ALREADY_HEARTED_STATUS) {
+        const current = (await response.json().catch(() => ({}))) as {
+          heartCount?: number;
+        };
+        showHeartCount(button, current.heartCount ?? optimistic - 1);
+        button.title = "Someone on your network already sent love today";
+        return;
+      }
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const updated = (await response.json()) as {
+        heartCount: number | null;
+      };
+      showHeartCount(button, updated.heartCount ?? optimistic);
+    } catch {
+      writeHearted(readHearted().filter((id) => id !== entryId));
+      button.classList.remove("is-active");
+      showHeartCount(button, Math.max(0, optimistic - 1));
+    } finally {
+      pendingButtons.delete(button);
+    }
+  };
+
+  const refreshHeartCounts = async (): Promise<void> => {
+    const buttonsById = new Map<string, HTMLButtonElement>();
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-heart-button]")
+      .forEach((button) => {
+        const entryId = button.closest<HTMLElement>("article[data-entry-id]")
+          ?.dataset.entryId;
+        if (entryId && entryId !== "0") buttonsById.set(entryId, button);
+      });
+    if (buttonsById.size === 0) return;
+
+    try {
+      const response = await fetch(
+        `/api/reactions?ids=${[...buttonsById.keys()].join(",")}`,
+      );
+      if (!response.ok) return;
+      const counts = (await response.json()) as Record<string, number>;
+      buttonsById.forEach((button, entryId) => {
+        const count = counts[entryId];
+        if (count !== undefined && !pendingButtons.has(button)) {
+          showHeartCount(button, count);
+        }
+      });
+    } catch {}
+  };
+
+  function attachHeartDelegation(): void {
+    if (document.body.dataset.guestbookHeartsHandler === "1") return;
+    document.body.dataset.guestbookHeartsHandler = "1";
+
+    document.addEventListener("click", (clickEvent) => {
+      const target = clickEvent.target as HTMLElement | null;
+      const button = target?.closest<HTMLButtonElement>("[data-heart-button]");
+      if (!button) return;
+      clickEvent.preventDefault();
+      void handleHeartClick(button);
+    });
+  }
+
+  function hydrateHeartButtons(): void {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-heart-button]")
+      .forEach(initButtonState);
+  }
+
+  attachHeartDelegation();
+  hydrateHeartButtons();
+  document.addEventListener("astro:page-load", hydrateHeartButtons);
+  document.addEventListener("astro:page-load", () => {
+    void refreshHeartCounts();
+  });
+</script>

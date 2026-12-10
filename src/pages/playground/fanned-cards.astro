@@ -1,0 +1,10 @@
+---
+import PlaygroundShell from "../../components/PlaygroundShell.astro";
+import FannedCards from "../../components/playground/fannedCards";
+
+export const prerender = true;
+---
+
+<PlaygroundShell>
+  <FannedCards client:load />
+</PlaygroundShell>

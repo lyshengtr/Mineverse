@@ -1,0 +1,123 @@
+---
+import Card from "./Card/index.astro";
+import { Icon } from "astro-icon/components";
+import { cssVars, frameVars } from "../lib/nine-slice";
+import { AVATAR_THEMES } from "../lib/avatar-sprite.mjs";
+
+const swatchVars = cssVars(frameVars("sw", { cornerSize: 12 }));
+
+/* Kept here, not in the theme table: UnoCSS only scans files it compiles. */
+const SWATCH: Record<string, string> = {
+  red: "bg-[#e63946]",
+  yellow: "bg-yellow-500",
+  blue: "bg-blue-500",
+  purple: "bg-purple-500",
+  green: "bg-green-500",
+};
+---
+
+<Card colSpan="md:col-span-1" rowSpan="md:row-span-1" padding="p-4">
+  <div class="flex flex-col items-center justify-center h-full gap-2">
+    <div class="theme-colors flex items-center gap-3" style={swatchVars}>
+      {
+        AVATAR_THEMES.map(({ theme, name }) => (
+          <button
+            class={`theme-btn w-6 h-6 rounded-full transition-all duration-200 ${SWATCH[name]}`}
+            data-theme={theme}
+            aria-label={`${name} theme`}
+          />
+        ))
+      }
+      <button
+        id="mode-toggle"
+        type="button"
+        class="mode-btn w-6 h-6 rounded-full flex items-center justify-center border border-darkslate-400 text-darkslate-300 hover:text-primary-500 hover:border-primary-500 transition-colors duration-200"
+        aria-pressed="false"
+        aria-label="Toggle light mode"
+        title="Toggle light mode"
+      >
+        <Icon name="pixel-sun" class="mode-icon-light w-3.5 h-3.5" />
+        <Icon name="pixel-moon" class="mode-icon-dark w-3.5 h-3.5" />
+      </button>
+    </div>
+  </div>
+</Card>
+
+<style>
+  .theme-btn {
+    outline: none;
+    box-shadow: 0 0 0 2px transparent;
+    transform: rotate(var(--sw-rotate, 0deg)) scale(1);
+  }
+  .theme-btn:hover {
+    transform: rotate(var(--sw-rotate, 0deg)) scale(1.2);
+  }
+  .theme-btn.active {
+    box-shadow:
+      0 0 0 2px rgba(255, 255, 255, 0.15),
+      0 0 0 3.5px white;
+    transform: rotate(var(--sw-rotate, 0deg)) scale(1.15);
+  }
+
+  .mode-btn {
+    outline: none;
+  }
+  #mode-toggle[aria-pressed="false"] .mode-icon-dark,
+  #mode-toggle[aria-pressed="true"] .mode-icon-light {
+    display: none;
+  }
+</style>
+
+<script>
+  import { CHIME, play } from "../lib/sound";
+  import {
+    activeTheme,
+    applyAppearance,
+    isLightMode,
+    MODE_KEY,
+  } from "../lib/appearance";
+
+  const THEME_COLOR = { dark: "#171717", light: "#f4f7fb" };
+
+  document.addEventListener("astro:page-load", () => {
+    const themeButtons = document.querySelectorAll<HTMLElement>(".theme-btn");
+    const modeButton = document.getElementById("mode-toggle");
+
+    const updateSelectedTheme = () => {
+      const current = activeTheme();
+      const light = isLightMode();
+      themeButtons.forEach((btn) =>
+        btn.classList.toggle("active", btn.dataset.theme === current),
+      );
+      modeButton?.setAttribute("aria-pressed", String(light));
+      document
+        .querySelector('meta[name="theme-color"]')
+        ?.setAttribute("content", light ? THEME_COLOR.light : THEME_COLOR.dark);
+    };
+
+    updateSelectedTheme();
+
+    themeButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const theme = btn.dataset.theme as string;
+        localStorage.setItem("theme", theme);
+        applyAppearance();
+        updateSelectedTheme();
+        play(CHIME);
+        document.dispatchEvent(
+          new CustomEvent("themechange", { detail: { theme } }),
+        );
+      });
+    });
+
+    modeButton?.addEventListener("click", () => {
+      localStorage.setItem(MODE_KEY, isLightMode() ? "dark" : "light");
+      applyAppearance();
+      updateSelectedTheme();
+      play(CHIME);
+      document.dispatchEvent(
+        new CustomEvent("themechange", { detail: { theme: activeTheme() } }),
+      );
+    });
+  });
+</script>
