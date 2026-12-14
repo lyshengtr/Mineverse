@@ -7,7 +7,6 @@ import ThemeChangeCard from "../components/ThemeChangeCard.astro";
 import StyleCard from "../components/StyleCard.astro";
 import TimeZone from "../components/TimeZoneCard.astro";
 import AboutMe from "../components/AboutMe.astro";
-import PixelHeart from "../components/PixelHeart.astro";
 import GithubStarHint from "../components/GithubStarHint.astro";
 import { SITE } from "../site-config";
 
@@ -25,7 +24,7 @@ export const prerender = true;
 </script>
 
 <Layout
-  description={`${SITE.author.fullName} is a full-stack developer in ${SITE.location.countryName} who builds polished web interfaces with React, Astro, Solid.js and Svelte, with a focus on animation and UX.`}
+  description={`${SITE.author.fullName} is an algorithm engineer in ${SITE.location.countryName} focused on AI and ML, with research in computer vision and 3D visual perception.`}
 >
   <main
     class="bento-grid text-darkslate-50 m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,750px)] xl:h-[max(100dvh,720px)] lg:grid-rows-7 lg:grid-cols-4"
@@ -56,19 +55,25 @@ export const prerender = true;
     </Card>
     <ThemeChangeCard />
     <StyleCard />
-    <Card colSpan="md:col-span-1" rowSpan="md:row-span-1">
+    <Card
+      colSpan="md:col-span-1"
+      rowSpan="md:row-span-1"
+      padding="p-3"
+      nsPadY="0.75rem"
+    >
       <div
-        class="flex h-full flex-col items-center justify-center gap-1 text-xs text-center"
+        class="flex h-full flex-col items-center justify-center gap-0.5 text-2xs text-center"
       >
-        <p>© {new Date().getFullYear()} {SITE.author.fullName}</p>
+        <p>© {new Date().getFullYear()} Eason Leigh</p>
         <p class="text-darkslate-300">
-          Made with <PixelHeart size={14} /> and <a
+          Inspired by <a
             class="hit-area text-red-500"
-            href="https://astro.build/"
+            href="https://gianmarcocavallo.com/"
             target="_blank"
-            rel="noopener">Astro</a
+            rel="noopener">Gianmarco Cavallo</a
           >
         </p>
+        <p class="text-darkslate-300">Powered by Astra</p>
       </div>
     </Card>
   </main>

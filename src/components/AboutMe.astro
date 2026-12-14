@@ -2,98 +2,103 @@
 import { Icon } from "astro-icon/components";
 import Card from "./Card/index.astro";
 
-const stack = [
-  { group: "Languages", items: ["TypeScript", "CSS / SCSS"] },
+const sections = [
   {
-    group: "Frontend",
-    items: [
-      "React",
-      "Next.js",
-      "Astro",
-      "Solid.js",
-      "Svelte",
-      "Qwik",
-      "React Native",
-      "Electron",
+    title: "My major · AI / ML algorithms",
+    groups: [
+      {
+        group: "Directions",
+        items: [
+          "AIGC",
+          "Super Resolution",
+          "Depth Estimation",
+          "Multimodal Perception",
+        ],
+      },
+      { group: "Frameworks", items: ["PyTorch", "ONNX", "TensorRT"] },
+      { group: "Infra", items: ["DeepSpeed", "vLLM"] },
+      { group: "Strategies", items: ["SFT", "DPO", "GRPO"] },
     ],
   },
   {
-    group: "Styling & motion",
-    items: ["Tailwind", "UnoCSS", "GSAP", "Motion", "Rive", "Three.js"],
-  },
-  {
-    group: "Backend & APIs",
-    items: ["Node.js", "NestJS", "Express", "tRPC", "better-auth"],
-  },
-  {
-    group: "Databases",
-    items: ["PostgreSQL", "MongoDB", "Prisma"],
-  },
-  {
-    group: "Design & content",
-    items: [
-      "Figma",
-      "Adobe Illustrator",
-      "Blender",
-      "Strapi",
-      "UX / UI",
-      "SEO",
+    title: "with Agent · into development",
+    groups: [
+      {
+        group: "Languages",
+        items: [
+          "Python",
+          "C++",
+          "C#",
+          "Rust",
+          "Swift",
+          "JavaScript",
+          "TypeScript",
+        ],
+      },
+      {
+        group: "Frameworks",
+        items: ["Flutter", "Qt", "Astro", "Next.js", "Tauri"],
+      },
+      { group: "Databases", items: ["SQLite", "Redis", "MongoDB"] },
+      {
+        group: "Agent frameworks",
+        items: ["LangGraph", "LangChain", "MCP", "CrewAI", "AutoGen", "Dify"],
+      },
+      { group: "Design", items: ["Figma", "Sketch", "Blender"] },
     ],
   },
 ];
 
 const CHIP =
-  "stack-tag text-2xs px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100 hover:border-primary-500 hover:text-darkslate-50 transition-colors duration-150";
+  "stack-tag text-2xs leading-3.5 px-2 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100 hover:border-primary-500 hover:text-darkslate-50 transition-colors duration-150";
+const GROUP_LABEL =
+  "text-2xs leading-3.5 uppercase tracking-wider text-darkslate-300";
 ---
 
 <Card
   colSpan="md:col-span-1"
   rowSpan="md:row-span-6"
   title="Stack & tools"
-  class="pad-lg flex flex-col"
+  padding="p-4"
+  nsPadY="0.875rem"
+  class="flex flex-col"
 >
-  <div class="stack-body flex flex-col flex-1 min-h-0 gap-2">
+  <div
+    class="stack-body flex flex-col flex-1 min-h-0 justify-between gap-1 mt-4"
+  >
     {
-      stack.map(({ group, items }) => (
-        <div class="flex flex-col gap-1">
-          <span class="text-2xs leading-3.5 uppercase tracking-wider text-darkslate-300">
-            {group}
+      sections.map(({ title, groups }, index) => (
+        <>
+          <span
+            class:list={[
+              "text-xs font-bold text-right text-darkslate-50",
+              index > 0 && "pt-1.5 border-t border-darkslate-400",
+            ]}
+          >
+            {title}
           </span>
-          <div class="flex flex-wrap gap-1.5">
-            {items.map((label) => (
-              <span class={CHIP}>{label}</span>
-            ))}
-          </div>
-        </div>
+          {groups.map(({ group, items }, groupIndex) => (
+            <div class="flex flex-col gap-0.5">
+              <span class={GROUP_LABEL}>{group}</span>
+              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                {items.map((label) => (
+                  <span class={CHIP}>{label}</span>
+                ))}
+                {index === sections.length - 1 &&
+                  groupIndex === groups.length - 1 && (
+                    <span class="ml-auto inline-flex items-center gap-1 text-2xs leading-4 text-darkslate-300">
+                      <Icon
+                        name="pixel-asterisk"
+                        class="w-2 h-2 text-primary-500"
+                      />
+                      always learning
+                    </span>
+                  )}
+              </div>
+            </div>
+          ))}
+        </>
       ))
     }
-    <div class="stack-note mt-auto pt-3">
-      <span
-        class={`${CHIP} inline-flex items-center gap-1 border-dashed text-darkslate-300`}
-        title="Not on the list? Learning new things is never a problem."
-      >
-        <Icon name="pixel-asterisk" class="w-2.5 h-2.5 text-primary-500" />
-        always learning
-      </span>
-    </div>
   </div>
 </Card>
-
-<script>
-  function fitNote() {
-    const body = document.querySelector<HTMLElement>(".stack-body");
-    const note = body?.querySelector<HTMLElement>(".stack-note");
-    if (!body || !note) return;
-    note.hidden = false;
-    note.hidden = body.scrollHeight > body.clientHeight;
-  }
-
-  let observer: ResizeObserver | undefined;
-  document.addEventListener("astro:page-load", () => {
-    observer?.disconnect();
-    const body = document.querySelector(".stack-body");
-    if (!body) return;
-    observer = new ResizeObserver(fitNote);
-    observer.observe(body);
-  });
-</script>
