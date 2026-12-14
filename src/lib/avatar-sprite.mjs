@@ -31,12 +31,11 @@ export const SHEET_BY_NAME = Object.fromEntries(
 
 export const DEFAULT_SHEET = SHEET_BY_THEME.default;
 
-/* No accent picked: red on dark, blue on light. */
-export const LIGHT_DEFAULT_THEME = "blue-theme";
+/* No accent picked: blue. */
+export const DEFAULT_THEME = "blue-theme";
 
-export function resolveTheme(theme, light) {
-  if (theme && theme !== "default") return theme;
-  return light ? LIGHT_DEFAULT_THEME : "default";
+export function resolveTheme(theme) {
+  return theme && theme !== "default" ? theme : DEFAULT_THEME;
 }
 
 export function cellPosition(index) {

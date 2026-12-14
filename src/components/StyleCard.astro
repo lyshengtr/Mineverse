@@ -1,0 +1,193 @@
+---
+import Card from "./Card/index.astro";
+import { Icon } from "astro-icon/components";
+import StyleGlyph from "./StyleGlyph.astro";
+import { STYLES } from "../lib/appearance";
+
+const BTN =
+  "style-btn relative w-7 h-7 flex items-center justify-center rounded-md transition-all duration-200 outline-none";
+---
+
+<Card colSpan="md:col-span-1" rowSpan="md:row-span-1" padding="p-3">
+  <div class="flex h-full items-center justify-center gap-2">
+    <button
+      id="mode-toggle"
+      type="button"
+      class="mode-btn w-9 h-9 flex-none rounded-full flex items-center justify-center border border-darkslate-400 text-darkslate-300 hover:text-primary-500 hover:border-primary-500 transition-colors duration-200"
+      aria-pressed="false"
+      aria-label="Toggle light mode"
+      title="Toggle light mode"
+    >
+      <Icon name="pixel-sun" class="mode-icon-light w-5 h-5" />
+      <Icon name="pixel-moon" class="mode-icon-dark w-5 h-5" />
+    </button>
+
+    <div class="w-px h-6 flex-none bg-darkslate-400 opacity-40"></div>
+
+    <div class="flex items-center gap-1">
+      {
+        STYLES.map(({ id, label }, i) => (
+          <button
+            class={BTN}
+            data-style={id}
+            data-label={label}
+            aria-label={`${label} style`}
+            title={label}
+          >
+            <StyleGlyph index={i} />
+          </button>
+        ))
+      }
+      <button
+        id="border-toggle"
+        class="style-opt relative w-7 h-7 flex items-center justify-center rounded-md transition-all duration-200 outline-none"
+        aria-pressed="false"
+        aria-label="Toggle custom card border"
+        title="Custom card border"
+      >
+        <svg
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z"
+          ></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+</Card>
+
+<style>
+  /* Ink instead of white, so the buttons follow the mode. */
+  .style-btn,
+  .style-opt {
+    color: color-mix(in srgb, var(--darkslate-50) 45%, transparent);
+  }
+  .style-btn:hover,
+  .style-opt:hover {
+    color: var(--darkslate-50);
+    background: color-mix(in srgb, var(--darkslate-50) 6%, transparent);
+  }
+  .style-btn.is-active,
+  .style-opt.is-active {
+    color: var(--darkslate-50);
+    background: color-mix(in srgb, var(--darkslate-50) 10%, transparent);
+  }
+
+  .mode-btn {
+    outline: none;
+  }
+  #mode-toggle[aria-pressed="false"] .mode-icon-dark,
+  #mode-toggle[aria-pressed="true"] .mode-icon-light {
+    display: none;
+  }
+</style>
+
+<script>
+  import { prefersReducedMotion } from "../lib/motion-gate";
+  import {
+    activeStyle,
+    activeTheme,
+    applyAppearance,
+    applyBorderMode,
+    BORDER_KEY,
+    isCustomBorder,
+    isLightMode,
+    MODE_KEY,
+    STYLE_KEY,
+  } from "../lib/appearance";
+
+  const THEME_COLOR = { dark: "#171717", light: "#f4f7fb" };
+
+  function updateStyleBtns() {
+    const current = activeStyle();
+    document.querySelectorAll<HTMLElement>(".style-btn").forEach((btn) => {
+      btn.classList.toggle("is-active", btn.dataset.style === current);
+    });
+  }
+
+  function syncBorderUi() {
+    const custom = isCustomBorder();
+    document.querySelectorAll<HTMLElement>(".style-btn").forEach((btn) => {
+      if (!btn.dataset.style) return;
+      btn.classList.toggle("opacity-40", custom);
+      btn.title = custom
+        ? `${btn.dataset.label} — switches off the custom border`
+        : (btn.dataset.label ?? "");
+    });
+
+    const toggle = document.getElementById("border-toggle");
+    toggle?.classList.toggle("is-active", custom);
+    toggle?.setAttribute("aria-pressed", String(custom));
+    if (toggle)
+      toggle.title = custom
+        ? "Custom card border: on"
+        : "Custom card border: off";
+  }
+
+  function updateMode() {
+    const light = isLightMode();
+    document
+      .getElementById("mode-toggle")
+      ?.setAttribute("aria-pressed", String(light));
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", light ? THEME_COLOR.light : THEME_COLOR.dark);
+  }
+
+  function switchBorderMode() {
+    const custom = !isCustomBorder();
+    localStorage.setItem(BORDER_KEY, custom ? "custom" : "normal");
+
+    const settle = () => {
+      applyBorderMode();
+      syncBorderUi();
+      updateStyleBtns();
+    };
+
+    if (prefersReducedMotion() || !document.querySelector(".card--ns")) {
+      settle();
+      return;
+    }
+
+    import("../lib/card-morph")
+      .then(({ morphCards }) => morphCards(custom))
+      .catch(() => {})
+      .finally(settle);
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    syncBorderUi();
+    updateStyleBtns();
+    updateMode();
+
+    document.getElementById("mode-toggle")?.addEventListener("click", () => {
+      localStorage.setItem(MODE_KEY, isLightMode() ? "dark" : "light");
+      applyAppearance();
+      updateMode();
+      document.dispatchEvent(
+        new CustomEvent("themechange", { detail: { theme: activeTheme() } }),
+      );
+    });
+
+    document.getElementById("border-toggle")?.addEventListener("click", () => {
+      switchBorderMode();
+    });
+
+    document.querySelectorAll<HTMLElement>(".style-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        localStorage.setItem(STYLE_KEY, btn.dataset.style as string);
+        if (isCustomBorder()) return switchBorderMode();
+        applyBorderMode();
+        syncBorderUi();
+        updateStyleBtns();
+      });
+    });
+  });
+</script>

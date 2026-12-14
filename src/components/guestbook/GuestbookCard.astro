@@ -37,7 +37,6 @@ const { entry, replies = [] } = Astro.props;
 
 <script>
   import { ALREADY_HEARTED_STATUS } from "../../lib/guestbook";
-  import { HEARTBEAT, play } from "../../lib/sound";
 
   const STORAGE_KEY = "guestbookHearts";
 
@@ -57,8 +56,6 @@ const { entry, replies = [] } = Astro.props;
       localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
     } catch {}
   };
-
-  const playHeartbeat = () => play(HEARTBEAT);
 
   const pendingButtons = new WeakSet<HTMLButtonElement>();
 
@@ -90,7 +87,6 @@ const { entry, replies = [] } = Astro.props;
 
     const hearted = readHearted();
     fireAnimation(button);
-    playHeartbeat();
 
     if (hearted.includes(entryId)) return;
 

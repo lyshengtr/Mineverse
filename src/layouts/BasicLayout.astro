@@ -1,15 +1,12 @@
 ---
 import "../style.css";
 import { ClientRouter } from "astro:transitions";
-import { Icon } from "astro-icon/components";
 import { SITE } from "../site-config";
 import { ogImagePath } from "../lib/og";
 import { PROFILES } from "../lib/profiles";
 import { normalizePathname } from "../lib/nav-path";
 import { IS_DEMO } from "../lib/data-source.mjs";
-import AvatarCompanion from "../components/AvatarCompanion.astro";
 import GridTransition from "../components/GridTransition.astro";
-import StylePanel from "../components/StylePanel.astro";
 import ChristmasLights from "../components/ChristmasLights.astro";
 import Snowfall from "../components/Snowfall.astro";
 import departureMonoUrl from "../assets/fonts/DepartureMono-Regular.woff2?url";
@@ -21,7 +18,6 @@ const lightCardFrameVars = `.light-mode .card--ns{--ns-image:${CARD_FRAME_LIGHT[
 
 const path = normalizePathname(Astro.url.pathname);
 const showsAvatar = path === "/404";
-const onEvolution = path === "/evolution";
 
 const departureMonoFace = `
   @font-face {
@@ -37,22 +33,15 @@ const departureMonoFace = `
 
 const headBootstrap = `
   try {
-    if ((localStorage.getItem("cardBorder") ?? "custom") === "custom")
+    if ((localStorage.getItem("cardBorder") ?? "normal") === "custom")
       document.documentElement.classList.add("cards-custom");
-    if (localStorage.getItem("companionEnabled") === "false")
-      document.documentElement.classList.add("companion-off");
     ${
       showsAvatar
         ? `
     var sheetsByTheme = ${JSON.stringify(SHEET_BY_THEME)};
     var storedTheme = localStorage.getItem("theme");
-    var light = localStorage.getItem("colorMode") === "light";
     var sheetTheme =
-      storedTheme && storedTheme !== "default"
-        ? storedTheme
-        : light
-          ? "blue-theme"
-          : "default";
+      storedTheme && storedTheme !== "default" ? storedTheme : "blue-theme";
     var sheetUrl = sheetsByTheme[sheetTheme] || sheetsByTheme.default;
     document.documentElement.style.setProperty(
       "--memoji-sheet",
@@ -74,20 +63,10 @@ interface Props {
   description: string;
   page?: "travel" | "blog" | "work";
   pubDate?: Date | string;
-  hideSoundToggle?: boolean;
-  hideCompanion?: boolean;
   noindex?: boolean;
 }
 
-const {
-  title,
-  description,
-  page,
-  pubDate,
-  hideSoundToggle,
-  hideCompanion,
-  noindex,
-} = Astro.props;
+const { title, description, page, pubDate, noindex } = Astro.props;
 const documentTitle = title
   ? `${title} | ${SITE.author.fullName}`
   : `${SITE.author.fullName} - ${SITE.author.jobTitle}`;
@@ -240,8 +219,9 @@ const schema = {
     <script is:inline>
       try {
         const savedTheme = localStorage.getItem("theme");
-        if (savedTheme && savedTheme !== "default")
-          document.body.classList.add(savedTheme);
+        document.body.classList.add(
+          savedTheme && savedTheme !== "default" ? savedTheme : "blue-theme",
+        );
         const light = localStorage.getItem("colorMode") === "light";
         if (light) {
           document.body.classList.add("light-mode");
@@ -249,10 +229,11 @@ const schema = {
             .querySelector('meta[name="theme-color"]')
             ?.setAttribute("content", "#f4f7fb");
         }
-        if ((localStorage.getItem("cardBorder") ?? "custom") !== "custom") {
+        if ((localStorage.getItem("cardBorder") ?? "normal") !== "custom") {
           const savedStyle = localStorage.getItem("portfolioStyle");
-          if (savedStyle && savedStyle !== "default")
-            document.body.classList.add(savedStyle);
+          document.body.classList.add(
+            savedStyle && savedStyle !== "default" ? savedStyle : "style-glass",
+          );
         }
       } catch {}
     </script>
@@ -260,122 +241,25 @@ const schema = {
     <ChristmasLights />
     <GridTransition />
     <slot />
-    {
-      (!hideSoundToggle || !hideCompanion) && (
-        <div
-          id="site-tools"
-          class="fixed bottom-4 right-4 md:bottom-6 z-50 flex flex-col items-center gap-2"
-        >
-          {!hideCompanion && <AvatarCompanion />}
-          <div
-            id="site-tools-items"
-            class="site-tools-items flex flex-col items-center gap-2"
-          >
-            {!onEvolution && (
-              <a
-                href="/evolution/"
-                aria-label="See how this site evolved"
-                title="See how this site evolved"
-                class="chrome--ns tool-btn"
-              >
-                <Icon name="pixel-history" class="w-4 h-4" />
-              </a>
-            )}
-            {!hideSoundToggle && <StylePanel />}
-            {!hideCompanion && (
-              <button
-                id="companion-toggle"
-                type="button"
-                aria-pressed="true"
-                aria-label="Toggle the walking avatar"
-                title="Toggle the walking avatar"
-                class="chrome--ns tool-btn"
-              >
-                <Icon name="pixel-walker" class="companion-icon-on w-4 h-4" />
-                <Icon
-                  name="pixel-walker-off"
-                  class="companion-icon-off w-4 h-4"
-                />
-              </button>
-            )}
-            {!hideSoundToggle && (
-              <button
-                id="sound-toggle"
-                aria-label="Toggle sound"
-                title="Toggle sound"
-                class="chrome--ns tool-btn"
-              >
-                <Icon
-                  id="sound-icon-on"
-                  name="pixel-sound-on"
-                  class="w-4 h-4"
-                />
-                <Icon
-                  id="sound-icon-off"
-                  name="pixel-sound-off"
-                  class="w-4 h-4 hidden"
-                />
-              </button>
-            )}
-          </div>
-          <button
-            id="site-tools-toggle"
-            type="button"
-            aria-expanded="false"
-            aria-controls="site-tools-items"
-            aria-label="Site options"
-            title="Site options"
-            class="xl:hidden chrome--ns tool-btn"
-          >
-            <Icon name="pixel-plus" class="site-tools-icon w-4 h-4" />
-          </button>
-        </div>
-      )
-    }
   </body>
 </html>
 
 <script>
   import { initNineSliceFallback } from "../lib/nine-slice-fallback";
-  import { CARD_HOVER, play } from "../lib/sound";
+  import { applyBorderMode } from "../lib/appearance";
   import { SITE } from "../site-config";
 
   let disposeNineSlice: (() => void) | null = null;
-  let soundEnabled = localStorage.getItem("soundEnabled") !== "false";
-
-  const playCardHover = () => play(CARD_HOVER);
-
-  function updateToggleIcon() {
-    document
-      .getElementById("sound-icon-on")
-      ?.classList.toggle("hidden", !soundEnabled);
-    document
-      .getElementById("sound-icon-off")
-      ?.classList.toggle("hidden", soundEnabled);
-  }
-
-  function attachCardSounds() {
-    document.querySelectorAll<HTMLElement>(".card").forEach((card) => {
-      card.removeEventListener("mouseenter", playCardHover);
-      card.addEventListener("mouseenter", playCardHover);
-    });
-
-    document.getElementById("sound-toggle")?.addEventListener("click", () => {
-      soundEnabled = !soundEnabled;
-      localStorage.setItem("soundEnabled", String(soundEnabled));
-      updateToggleIcon();
-    });
-  }
 
   document.addEventListener("astro:page-load", () => {
-    soundEnabled = localStorage.getItem("soundEnabled") !== "false";
-    updateToggleIcon();
-    attachCardSounds();
+    applyBorderMode();
     disposeNineSlice?.();
     disposeNineSlice = initNineSliceFallback();
   });
 
-  document.addEventListener("astro:before-swap", () => {
+  document.addEventListener("astro:before-swap", (e) => {
+    applyBorderMode((e as unknown as { newDocument: Document }).newDocument);
+    document.body.classList.remove("ns-js-shape");
     disposeNineSlice?.();
     disposeNineSlice = null;
   });
@@ -422,30 +306,6 @@ const schema = {
 </script>
 
 <style is:global>
-  .companion-icon-off,
-  #companion-toggle[aria-pressed="false"] .companion-icon-on {
-    display: none;
-  }
-  #companion-toggle[aria-pressed="false"] .companion-icon-off {
-    display: inline;
-  }
-
-  @media (max-width: 1279.98px) {
-    #site-tools:not(.is-open) .site-tools-items {
-      display: none;
-    }
-  }
-  @media (max-width: 1023.98px) {
-    body:has(#site-tools) {
-      padding-bottom: 4rem;
-    }
-  }
-  .site-tools-icon {
-    transition: transform 150ms ease-out;
-  }
-  #site-tools.is-open .site-tools-icon {
-    transform: rotate(45deg);
-  }
   body,
   p:not([class*="leading-"]) {
     line-height: 1.35;
@@ -493,27 +353,3 @@ const schema = {
     }
   }
 </style>
-
-<script>
-  function setToolsOpen(open: boolean) {
-    document.getElementById("site-tools")?.classList.toggle("is-open", open);
-    document
-      .getElementById("site-tools-toggle")
-      ?.setAttribute("aria-expanded", String(open));
-  }
-
-  document.addEventListener("click", (event) => {
-    const tools = document.getElementById("site-tools");
-    const target = event.target as Element | null;
-    if (!tools || !target) return;
-    if (target.closest("#site-tools-toggle")) {
-      setToolsOpen(!tools.classList.contains("is-open"));
-    } else if (!tools.contains(target)) {
-      setToolsOpen(false);
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") setToolsOpen(false);
-  });
-</script>

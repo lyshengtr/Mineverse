@@ -4,7 +4,7 @@ import Card from "../components/Card/index.astro";
 import IntroCard from "../components/IntroCard.astro";
 import PartnerCard from "../components/PartnerCard.astro";
 import ThemeChangeCard from "../components/ThemeChangeCard.astro";
-import ModeChangeCard from "../components/ModeChangeCard.astro";
+import StyleCard from "../components/StyleCard.astro";
 import TimeZone from "../components/TimeZoneCard.astro";
 import AboutMe from "../components/AboutMe.astro";
 import PixelHeart from "../components/PixelHeart.astro";
@@ -54,6 +54,8 @@ export const prerender = true;
         <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Works</h2>
       </div>
     </Card>
+    <ThemeChangeCard />
+    <StyleCard />
     <Card colSpan="md:col-span-1" rowSpan="md:row-span-1">
       <div
         class="flex h-full flex-col items-center justify-center gap-1 text-xs text-center"
@@ -69,8 +71,6 @@ export const prerender = true;
         </p>
       </div>
     </Card>
-    <ThemeChangeCard />
-    <ModeChangeCard />
   </main>
   <GithubStarHint />
 </Layout>

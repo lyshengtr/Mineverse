@@ -13,6 +13,9 @@
   const AREA_PER_FLAKE = 26000;
   const MAX_FLAKES = 70;
 
+  /* Warm white vanishes on the light background, so day mode gets a cool tint. */
+  const DAY_FLAKE = "#8298b8";
+
   const SPRITES = [
     ["x"],
     ["xx", "xx"],
@@ -88,7 +91,9 @@
     last = time;
     const unit = PIXEL * dpr;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.fillStyle = WARM_WHITE;
+    ctx.fillStyle = document.body.classList.contains("light-mode")
+      ? DAY_FLAKE
+      : WARM_WHITE;
 
     for (const flake of flakes) {
       flake.y += flake.speed * dt;

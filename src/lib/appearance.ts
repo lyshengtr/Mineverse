@@ -16,23 +16,35 @@ const STYLE_CLASSES = named(STYLES.map((s) => s.id));
 
 export const BORDER_KEY = "cardBorder";
 export const MODE_KEY = "colorMode";
+export const STYLE_KEY = "portfolioStyle";
+export const THEME_KEY = "theme";
 export const LIGHT_CLASS = "light-mode";
 
+export const DEFAULT_STYLE = "style-glass";
+export const DEFAULT_BORDER = "normal";
+
 export const isCustomBorder = () =>
-  (localStorage.getItem(BORDER_KEY) ?? "custom") === "custom";
+  (localStorage.getItem(BORDER_KEY) ?? DEFAULT_BORDER) === "custom";
 
 export const isLightMode = () => localStorage.getItem(MODE_KEY) === "light";
 
-/* The accent a swatch should read as active, which depends on the mode. */
-export const activeTheme = () =>
-  resolveTheme(localStorage.getItem("theme"), isLightMode());
+/* The accent a swatch should read as active. */
+export const activeTheme = () => resolveTheme(localStorage.getItem(THEME_KEY));
+
+export const activeStyle = () => {
+  const saved = localStorage.getItem(STYLE_KEY);
+  return STYLES.some((s) => s.id === saved) ? (saved as string) : DEFAULT_STYLE;
+};
 
 export function applyAppearance(body: HTMLElement = document.body) {
-  const theme = localStorage.getItem("theme");
-  const style = localStorage.getItem("portfolioStyle");
+  const style = activeStyle();
   body.classList.remove(...THEME_CLASSES, ...STYLE_CLASSES, LIGHT_CLASS);
-  if (theme && theme !== "default") body.classList.add(theme);
+  body.classList.add(activeTheme());
   if (isLightMode()) body.classList.add(LIGHT_CLASS);
-  if (!isCustomBorder() && style && style !== "default")
-    body.classList.add(style);
+  if (!isCustomBorder() && style !== "default") body.classList.add(style);
+}
+
+export function applyBorderMode(doc: Document = document) {
+  doc.documentElement.classList.toggle("cards-custom", isCustomBorder());
+  applyAppearance(doc.body);
 }

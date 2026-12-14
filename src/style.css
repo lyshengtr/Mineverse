@@ -232,19 +232,6 @@
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif !important;
 }
 
-.style-glass #sound-toggle,
-.style-glass .style-btn-panel {
-  background: rgba(12, 20, 40, 0.5) !important;
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border-color: color-mix(
-    in srgb,
-    var(--primary-500) 14%,
-    transparent
-  ) !important;
-  border-radius: 16px !important;
-}
-
 .style-glass .card button:not(.theme-btn) {
   background: rgba(12, 20, 40, 0.5) !important;
   backdrop-filter: blur(16px);
@@ -302,13 +289,6 @@
 .style-sharp .rounded-full {
   border-radius: 0 !important;
   padding: 0 3px !important;
-}
-
-.style-sharp #sound-toggle,
-.style-sharp .style-btn-panel {
-  border-radius: 0 !important;
-  border-color: rgba(255, 255, 255, 0.2) !important;
-  box-shadow: 4px 4px 0 rgba(255, 255, 255, 0.06) !important;
 }
 
 .style-sharp .card button:not(.theme-btn) {
@@ -377,14 +357,6 @@
 .style-neon .intro-eyebrow {
   color: var(--primary-400) !important;
   text-shadow: 0 0 12px color-mix(in srgb, var(--primary-500) 60%, transparent);
-}
-
-.style-neon #sound-toggle,
-.style-neon .style-btn-panel {
-  background: rgba(2, 4, 8, 0.9) !important;
-  border-color: var(--primary-500) !important;
-  border-radius: 4px !important;
-  box-shadow: 0 0 8px color-mix(in srgb, var(--primary-500) 30%, transparent) !important;
 }
 
 .style-neon .card button:not(.theme-btn) {
@@ -516,16 +488,6 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
 }
 
-.light-mode.style-glass #sound-toggle,
-.light-mode.style-glass .style-btn-panel {
-  background: rgba(255, 255, 255, 0.7) !important;
-  border-color: color-mix(
-    in srgb,
-    var(--primary-500) 20%,
-    transparent
-  ) !important;
-}
-
 .light-mode.style-glass .card button:not(.theme-btn) {
   background: rgba(255, 255, 255, 0.78) !important;
   border-color: color-mix(
@@ -585,12 +547,6 @@
 .light-mode.style-sharp .card:hover {
   border-color: var(--primary-500) !important;
   box-shadow: 4px 4px 0 var(--primary-500) !important;
-}
-
-.light-mode.style-sharp #sound-toggle,
-.light-mode.style-sharp .style-btn-panel {
-  border-color: rgba(15, 23, 42, 0.18) !important;
-  box-shadow: 4px 4px 0 rgba(15, 23, 42, 0.08) !important;
 }
 
 .light-mode.style-sharp .card button:not(.theme-btn) {
@@ -666,13 +622,6 @@
 .light-mode.style-neon .intro-eyebrow {
   color: var(--primary-600) !important;
   text-shadow: none !important;
-}
-
-.light-mode.style-neon #sound-toggle,
-.light-mode.style-neon .style-btn-panel {
-  background: #ffffff !important;
-  border-color: var(--primary-500) !important;
-  box-shadow: 0 0 12px color-mix(in srgb, var(--primary-500) 25%, transparent) !important;
 }
 
 .light-mode.style-neon .card button:not(.theme-btn) {
