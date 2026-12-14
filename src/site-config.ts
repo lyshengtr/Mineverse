@@ -26,6 +26,11 @@ export const SITE = {
     behance: "https://www.behance.net/Ladvace",
     email: `contact@${DOMAIN}`,
   },
+  /* avatar: path under public/, e.g. "/partners/codex.webp". Empty = initial. */
+  partners: [
+    { name: "Companion", email: "companion@example.com", avatar: "" },
+    { name: "Codex", email: "codex@example.com", avatar: "" },
+  ],
   visitedCountries: [
     "France",
     "China",

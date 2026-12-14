@@ -58,11 +58,9 @@ function buildFixedGrid(
   container: HTMLElement,
   cellSize: number,
   cellStyle: string,
-  extraRows = 0,
 ) {
   const cols = Math.max(1, Math.ceil(container.clientWidth / cellSize));
-  const rows =
-    Math.max(1, Math.ceil(container.clientHeight / cellSize)) + extraRows;
+  const rows = Math.max(1, Math.ceil(container.clientHeight / cellSize));
   const cells = renderGrid(
     container,
     {
@@ -76,8 +74,8 @@ function buildFixedGrid(
   return { cols, rows, cells };
 }
 
-function initPlaygroundGrid() {
-  const el = document.getElementById("playground-grid");
+function initMusicboxGrid() {
+  const el = document.getElementById("musicbox-grid");
   if (!el) return;
   const container = el as HTMLElement;
 
@@ -187,7 +185,7 @@ function initPlaygroundGrid() {
   disposers.push(animate(container, step, still, RIPPLE_STEP_MS));
 
   const card = document
-    .querySelector<HTMLElement>('a[href="/playground/"]')
+    .querySelector<HTMLElement>('a[href="/musicbox/"]')
     ?.closest<HTMLElement>(".card");
   let trailIndices: number[] = [];
 
@@ -387,42 +385,6 @@ function initGuestbookGrid() {
   disposers.push(animate(container, wave, still, WAVE_FRAME_MS));
 }
 
-function initBlogGrid() {
-  const container = document.getElementById("blog-bg");
-  if (!container) return;
-
-  const { cols, rows, cells } = buildFixedGrid(
-    container,
-    18,
-    "border-radius:50%;margin:4px;box-sizing:border-box;border:1px solid var(--primary-500);opacity:0;",
-    2,
-  );
-
-  const originCol = -cols * 0.3;
-  const originRow = -rows * 0.3;
-  const maxDist = Math.sqrt(originCol ** 2 + originRow ** 2);
-
-  const phases = Float32Array.from({ length: cells.length }, (_, i) => {
-    const col = i % cols;
-    const row = Math.floor(i / cols);
-    const dist =
-      Math.sqrt((col - originCol) ** 2 + (row - originRow) ** 2) / maxDist;
-    return dist * 7;
-  });
-
-  const pulse = (timestamp: number) => {
-    const time = timestamp * 0.0007 * 2.2;
-    for (let i = 0; i < cells.length; i++) {
-      cells[i].style.opacity = Math.max(
-        0,
-        Math.cos(time - phases[i]) * 0.35,
-      ).toFixed(3);
-    }
-  };
-
-  disposers.push(animate(container, pulse, () => pulse(STILL_MS)));
-}
-
 function initWorksGrid() {
   const container = document.getElementById("works-bg");
   if (!container) return;
@@ -460,9 +422,8 @@ export function initCardGrids(): void {
 
   document.addEventListener("astro:page-load", () => {
     teardown();
-    initPlaygroundGrid();
+    initMusicboxGrid();
     initGuestbookGrid();
-    initBlogGrid();
     initWorksGrid();
   });
 

@@ -1,6 +1,5 @@
 ---
 import Card from "./Card/index.astro";
-import { Icon } from "astro-icon/components";
 import { cssVars, frameVars } from "../lib/nine-slice";
 import { AVATAR_THEMES } from "../lib/avatar-sprite.mjs";
 
@@ -28,17 +27,6 @@ const SWATCH: Record<string, string> = {
           />
         ))
       }
-      <button
-        id="mode-toggle"
-        type="button"
-        class="mode-btn w-6 h-6 rounded-full flex items-center justify-center border border-darkslate-400 text-darkslate-300 hover:text-primary-500 hover:border-primary-500 transition-colors duration-200"
-        aria-pressed="false"
-        aria-label="Toggle light mode"
-        title="Toggle light mode"
-      >
-        <Icon name="pixel-sun" class="mode-icon-light w-3.5 h-3.5" />
-        <Icon name="pixel-moon" class="mode-icon-dark w-3.5 h-3.5" />
-      </button>
     </div>
   </div>
 </Card>
@@ -58,41 +46,20 @@ const SWATCH: Record<string, string> = {
       0 0 0 3.5px white;
     transform: rotate(var(--sw-rotate, 0deg)) scale(1.15);
   }
-
-  .mode-btn {
-    outline: none;
-  }
-  #mode-toggle[aria-pressed="false"] .mode-icon-dark,
-  #mode-toggle[aria-pressed="true"] .mode-icon-light {
-    display: none;
-  }
 </style>
 
 <script>
   import { CHIME, play } from "../lib/sound";
-  import {
-    activeTheme,
-    applyAppearance,
-    isLightMode,
-    MODE_KEY,
-  } from "../lib/appearance";
-
-  const THEME_COLOR = { dark: "#171717", light: "#f4f7fb" };
+  import { activeTheme, applyAppearance } from "../lib/appearance";
 
   document.addEventListener("astro:page-load", () => {
     const themeButtons = document.querySelectorAll<HTMLElement>(".theme-btn");
-    const modeButton = document.getElementById("mode-toggle");
 
     const updateSelectedTheme = () => {
       const current = activeTheme();
-      const light = isLightMode();
       themeButtons.forEach((btn) =>
         btn.classList.toggle("active", btn.dataset.theme === current),
       );
-      modeButton?.setAttribute("aria-pressed", String(light));
-      document
-        .querySelector('meta[name="theme-color"]')
-        ?.setAttribute("content", light ? THEME_COLOR.light : THEME_COLOR.dark);
     };
 
     updateSelectedTheme();
@@ -108,16 +75,6 @@ const SWATCH: Record<string, string> = {
           new CustomEvent("themechange", { detail: { theme } }),
         );
       });
-    });
-
-    modeButton?.addEventListener("click", () => {
-      localStorage.setItem(MODE_KEY, isLightMode() ? "dark" : "light");
-      applyAppearance();
-      updateSelectedTheme();
-      play(CHIME);
-      document.dispatchEvent(
-        new CustomEvent("themechange", { detail: { theme: activeTheme() } }),
-      );
     });
   });
 </script>

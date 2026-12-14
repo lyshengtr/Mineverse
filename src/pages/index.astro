@@ -2,24 +2,16 @@
 import Layout from "../layouts/Layout.astro";
 import Card from "../components/Card/index.astro";
 import IntroCard from "../components/IntroCard.astro";
-import ContactsCard from "../components/ContactsCard.astro";
+import PartnerCard from "../components/PartnerCard.astro";
 import ThemeChangeCard from "../components/ThemeChangeCard.astro";
+import ModeChangeCard from "../components/ModeChangeCard.astro";
 import TimeZone from "../components/TimeZoneCard.astro";
 import AboutMe from "../components/AboutMe.astro";
-import Now from "../components/Now.astro";
-import Globe from "../components/Globe";
-import DesignWorksCard from "../components/DesignWorksCard.astro";
 import PixelHeart from "../components/PixelHeart.astro";
 import GithubStarHint from "../components/GithubStarHint.astro";
-import { getCollection } from "astro:content";
 import { SITE } from "../site-config";
 
 export const prerender = true;
-
-const hasWorks = (await getCollection("works")).length > 0;
-const hasBlog = (await getCollection("blog")).length > 0;
-const showWorks = hasWorks;
-const showBlog = hasBlog || !hasWorks;
 ---
 
 <script>
@@ -36,89 +28,32 @@ const showBlog = hasBlog || !hasWorks;
   description={`${SITE.author.fullName} is a full-stack developer in ${SITE.location.countryName} who builds polished web interfaces with React, Astro, Solid.js and Svelte, with a focus on animation and UX.`}
 >
   <main
-    class="bento-grid text-darkslate-50 m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,750px)] xl:h-[max(100dvh,720px)] lg:grid-rows-8 lg:grid-cols-4"
+    class="bento-grid text-darkslate-50 m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,750px)] xl:h-[max(100dvh,720px)] lg:grid-rows-7 lg:grid-cols-4"
   >
     <IntroCard />
     <AboutMe />
-    <ContactsCard />
+    <PartnerCard />
     <TimeZone />
-    <DesignWorksCard />
-    <Now />
-    <Card href="/playground/" colSpan="md:col-span-1" rowSpan="md:row-span-1">
+    <Card href="/musicbox/" colSpan="md:col-span-1" rowSpan="md:row-span-1">
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
-        <div id="playground-grid" class="absolute inset-0"></div>
+        <div id="musicbox-grid" class="absolute inset-0"></div>
       </div>
       <div class="flex-1 flex items-center">
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Playground</h2>
+        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Musicbox</h2>
       </div>
     </Card>
-    <Card
-      href="/guestbook/"
-      colSpan="md:col-span-1 w-full"
-      rowSpan="md:row-span-1"
-      prefetch="viewport"
-    >
+    <Card href="/works/" colSpan="md:col-span-1" rowSpan="md:row-span-1">
       <div
         slot="background"
-        id="guestbook-grid"
+        id="works-bg"
         class="absolute inset-0 overflow-hidden pointer-events-none"
         aria-hidden="true"
       >
       </div>
       <div class="flex-1 flex items-center">
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Guestbook</h2>
+        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Works</h2>
       </div>
     </Card>
-    <div
-      class:list={[
-        "grid gap-2 md:col-span-1 md:row-span-1",
-        showWorks && showBlog && "grid-cols-2",
-      ]}
-    >
-      {
-        showWorks && (
-          <Card href="/works/" colSpan="col-span-1" class="h-full">
-            <div
-              slot="background"
-              id="works-bg"
-              class="absolute inset-0 overflow-hidden pointer-events-none"
-              aria-hidden="true"
-            />
-            <div class="flex-1 flex items-center">
-              <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">
-                Works
-              </h2>
-            </div>
-          </Card>
-        )
-      }
-      {
-        showBlog && (
-          <Card href="/blog/" colSpan="col-span-1" class="h-full">
-            <div
-              slot="background"
-              id="blog-bg"
-              class="absolute inset-0 overflow-hidden pointer-events-none"
-              aria-hidden="true"
-            />
-            <div class="flex-1 flex items-center">
-              <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">Blog</h2>
-            </div>
-          </Card>
-        )
-      }
-    </div>
-    <Card colSpan="md:col-span-1" href="/travel/" rowSpan="md:row-span-1">
-      <div class="relative flex-1 flex items-center fit-box">
-        <div class="absolute -left-2 top-1/2 -translate-y-1/2 w-13 h-13 z-0">
-          <Globe client:visible scale={24} />
-        </div>
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0 relative z-20 min-w-0 pr-6 fit-line [--fit-min:1rem] [--fit-max:1.25rem] md:[--fit-max:1.5rem] lg:[--fit-max:1.25rem] [--fit-ratio:9.65] [--fit-reserve:24px]">
-          Countries I visited
-        </h2>
-      </div>
-    </Card>
-    <ThemeChangeCard />
     <Card colSpan="md:col-span-1" rowSpan="md:row-span-1">
       <div
         class="flex h-full flex-col items-center justify-center gap-1 text-xs text-center"
@@ -134,6 +69,8 @@ const showBlog = hasBlog || !hasWorks;
         </p>
       </div>
     </Card>
+    <ThemeChangeCard />
+    <ModeChangeCard />
   </main>
   <GithubStarHint />
 </Layout>

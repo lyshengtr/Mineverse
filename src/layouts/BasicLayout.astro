@@ -20,7 +20,7 @@ const buttonFrameVars = `:root{${cssVars(BUTTON_FRAME)}}`;
 const lightCardFrameVars = `.light-mode .card--ns{--ns-image:${CARD_FRAME_LIGHT["--ns-image"]}!important}`;
 
 const path = normalizePathname(Astro.url.pathname);
-const showsAvatar = path === "/" || path === "/404";
+const showsAvatar = path === "/404";
 const onEvolution = path === "/evolution";
 
 const departureMonoFace = `
