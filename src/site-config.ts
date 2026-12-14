@@ -27,11 +27,7 @@ export const SITE = {
   },
   links: {
     github: "https://github.com/lyshengtr",
-    repo: "https://github.com/Ladvace/astro-bento-portfolio",
-    medium: "https://ladvace.medium.com/",
-    dribbble: "https://dribbble.com/Ladvace_Jace",
-    behance: "https://www.behance.net/Ladvace",
-    email: `contact@${DOMAIN}`,
+    email: "lyshengtr@gmail.com",
   },
   /* avatar: path under public/, e.g. "/partners/codex.png". Empty = initial. */
   partners: [

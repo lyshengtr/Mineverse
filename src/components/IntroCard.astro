@@ -62,30 +62,36 @@ import { SITE } from "../site-config";
           </span>
         </p>
       </div>
-      <div class="flex flex-col lg:flex-row gap-2 lg:gap-4">
-        <div class="flex gap-2 lg:gap-4">
-          <a
-            href={SITE.links.github}
-            aria-label="github profile"
-            target="_blank"
-            rel="me noopener"
-          >
-            <Button aria-label="github profile">
-              <Icon name="pixel-github" />
-              <span class="sr-only" data-umami-event="github button"
-                >GitHub Profile</span
-              >
-            </Button>
-          </a>
-          <Tooltip client:visible>
-            <Button aria-label="easter egg btn">
-              <Icon name="pixel-laugh" />
-              <span class="sr-only" data-umami-event="Easter egg button"
-                >Easter egg button</span
-              >
-            </Button>
-          </Tooltip>
-        </div>
+      <div class="flex gap-2 lg:gap-4">
+        <a
+          href={SITE.links.github}
+          aria-label="github profile"
+          target="_blank"
+          rel="me noopener"
+        >
+          <Button aria-label="github profile">
+            <Icon name="pixel-github" />
+            <span class="sr-only" data-umami-event="github button"
+              >GitHub Profile</span
+            >
+          </Button>
+        </a>
+        <a href={`mailto:${SITE.links.email}`} aria-label="send an email">
+          <Button aria-label="send an email">
+            <Icon name="pixel-mail" />
+            <span class="sr-only" data-umami-event="email button"
+              >{SITE.links.email}</span
+            >
+          </Button>
+        </a>
+        <Tooltip client:visible>
+          <Button aria-label="easter egg btn">
+            <Icon name="pixel-laugh" />
+            <span class="sr-only" data-umami-event="Easter egg button"
+              >Easter egg button</span
+            >
+          </Button>
+        </Tooltip>
       </div>
     </div>
     <div class="hidden md:flex md:flex-col md:items-center md:flex-none">
