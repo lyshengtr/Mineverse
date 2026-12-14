@@ -20,7 +20,7 @@ export const STYLE_KEY = "portfolioStyle";
 export const THEME_KEY = "theme";
 export const LIGHT_CLASS = "light-mode";
 
-export const DEFAULT_STYLE = "style-glass";
+export const DEFAULT_STYLE = "style-neon";
 export const DEFAULT_BORDER = "normal";
 
 export const isCustomBorder = () =>

@@ -4,17 +4,7 @@ import {
   runWhileVisible,
 } from "./motion-gate";
 
-const CURSOR_TRAIL_LENGTH = 12;
-const CURSOR_TRAIL_OPACITY = [
-  0.8, 0.7, 0.6, 0.5, 0.42, 0.34, 0.27, 0.21, 0.15, 0.1, 0.06, 0.03,
-];
-
 const STILL_MS = 2500;
-const RIPPLE_STEP_MS = 90;
-const RIPPLE_SPAWN_CHANCE = 0.055;
-const RIPPLE_MAX_ACTIVE = 3;
-const RIPPLE_THICKNESS = 1.1;
-const RIPPLE_PEAK_OPACITY = 0.5;
 
 let disposers: (() => void)[] = [];
 
@@ -74,183 +64,8 @@ function buildFixedGrid(
   return { cols, rows, cells };
 }
 
-function initMusicboxGrid() {
-  const el = document.getElementById("musicbox-grid");
-  if (!el) return;
-  const container = el as HTMLElement;
-
-  const TARGET_CELL_SIZE = 12;
-  let cols = 1;
-  let rows = 1;
-  let cellWidth = TARGET_CELL_SIZE;
-  let cellHeight = TARGET_CELL_SIZE;
-  let totalCells = 1;
-
-  let cells: HTMLElement[] = [];
-  let level = new Float32Array(0);
-  let ripples: { cx: number; cy: number; radius: number; reach: number }[] = [];
-
-  function paintCell(index: number, opacity: number) {
-    const cell = cells[index];
-    if (!cell) return;
-    cell.style.background = opacity > 0 ? "var(--primary-500)" : "";
-    cell.style.opacity = opacity > 0 ? String(opacity) : "";
-  }
-
-  function step() {
-    if (
-      ripples.length < RIPPLE_MAX_ACTIVE &&
-      Math.random() < RIPPLE_SPAWN_CHANCE
-    ) {
-      ripples.push({
-        cx: Math.random() * cols,
-        cy: Math.random() * rows,
-        radius: 0,
-        reach: Math.max(cols, rows) * (0.45 + Math.random() * 0.35),
-      });
-    }
-    if (!ripples.length) return;
-
-    const touched = new Map<number, number>();
-    for (const ripple of ripples) {
-      ripple.radius += 0.5;
-      const strength = RIPPLE_PEAK_OPACITY * (1 - ripple.radius / ripple.reach);
-      if (strength <= 0) continue;
-
-      const lo = Math.max(0, Math.floor(ripple.cy - ripple.radius - 1));
-      const hi = Math.min(rows - 1, Math.ceil(ripple.cy + ripple.radius + 1));
-      for (let y = lo; y <= hi; y++) {
-        for (let x = 0; x < cols; x++) {
-          const dx = x + 0.5 - ripple.cx;
-          const dy = y + 0.5 - ripple.cy;
-          const offset = Math.abs(Math.hypot(dx, dy) - ripple.radius);
-          if (offset > RIPPLE_THICKNESS) continue;
-          const value = strength * (1 - offset / RIPPLE_THICKNESS);
-          const i = y * cols + x;
-          touched.set(i, Math.max(touched.get(i) ?? 0, value));
-        }
-      }
-    }
-    ripples = ripples.filter((r) => r.radius < r.reach);
-
-    for (let i = 0; i < totalCells; i++) {
-      const value = touched.get(i) ?? 0;
-      if (Math.abs(value - level[i]) < 0.02) continue;
-      level[i] = value;
-      paintCell(i, Math.round(value * 100) / 100);
-    }
-  }
-
-  function rebuild() {
-    const w = container.clientWidth;
-    const h = container.clientHeight;
-    if (!w || !h) return;
-    cols = Math.max(1, Math.round(w / TARGET_CELL_SIZE));
-    rows = Math.max(1, Math.round(h / TARGET_CELL_SIZE));
-    cellWidth = w / cols;
-    cellHeight = h / rows;
-    totalCells = cols * rows;
-    cells = renderGrid(
-      container,
-      {
-        gridTemplateColumns: `repeat(${cols}, 1fr)`,
-        gridTemplateRows: `repeat(${rows}, 1fr)`,
-      },
-      totalCells,
-      styledCell(
-        "border:0.5px solid color-mix(in srgb, var(--darkslate-50) 4%, transparent);transition:background 0.4s,opacity 0.4s;",
-      ),
-    );
-    level = new Float32Array(totalCells);
-    ripples = [];
-  }
-
-  function still() {
-    ripples = Array.from({ length: RIPPLE_MAX_ACTIVE }, () => ({
-      cx: Math.random() * cols,
-      cy: Math.random() * rows,
-      radius: 2 + Math.random() * 6,
-      reach: Math.max(cols, rows) * 0.8,
-    }));
-    step();
-  }
-
-  rebuild();
-  disposers.push(
-    observeResize(container, () => {
-      rebuild();
-      if (prefersReducedMotion()) still();
-    }),
-  );
-  disposers.push(animate(container, step, still, RIPPLE_STEP_MS));
-
-  const card = document
-    .querySelector<HTMLElement>('a[href="/musicbox/"]')
-    ?.closest<HTMLElement>(".card");
-  let trailIndices: number[] = [];
-
-  const releaseCell = (cellIndex: number) => {
-    const cell = cells[cellIndex];
-    if (!cell) return;
-    cell.style.transition = "";
-    paintCell(cellIndex, level[cellIndex]);
-  };
-
-  const paintTrail = () =>
-    trailIndices.forEach((cellIndex, trailPos) => {
-      const cell = cells[cellIndex];
-      if (!cell) return;
-      cell.style.transition = "none";
-      cell.style.background = "var(--primary-500)";
-      cell.style.opacity = String(CURSOR_TRAIL_OPACITY[trailPos] ?? 0);
-    });
-
-  const fadeAndClearTrail = () => {
-    trailIndices.forEach((cellIndex) => {
-      const cell = cells[cellIndex];
-      if (cell) {
-        cell.style.transition = "opacity 0.1s";
-        cell.style.opacity = "0";
-      }
-    });
-    setTimeout(() => {
-      trailIndices.forEach(releaseCell);
-      trailIndices = [];
-    }, 100);
-  };
-
-  card?.addEventListener("mousemove", (e: MouseEvent) => {
-    if (!window.matchMedia("(pointer: fine)").matches || prefersReducedMotion())
-      return;
-    const rect = container.getBoundingClientRect();
-    const cellIndex =
-      Math.floor((e.clientY - rect.top) / cellHeight) * cols +
-      Math.floor((e.clientX - rect.left) / cellWidth);
-    if (
-      cellIndex === trailIndices[0] ||
-      cellIndex < 0 ||
-      cellIndex >= totalCells
-    )
-      return;
-    trailIndices = [cellIndex, ...trailIndices.filter((i) => i !== cellIndex)];
-    if (trailIndices.length > CURSOR_TRAIL_LENGTH) {
-      trailIndices.splice(CURSOR_TRAIL_LENGTH).forEach((i) => {
-        const cell = cells[i];
-        if (cell) {
-          cell.style.transition = "opacity 0.1s";
-          cell.style.opacity = "0";
-          setTimeout(() => releaseCell(i), 100);
-        }
-      });
-    }
-    paintTrail();
-  });
-
-  card?.addEventListener("mouseleave", fadeAndClearTrail);
-}
-
-function initGuestbookGrid() {
-  const el = document.getElementById("guestbook-grid");
+function initGuestbookGrid(id = "guestbook-grid") {
+  const el = document.getElementById(id);
   if (!el) return;
   const container = el as HTMLElement;
 
@@ -422,7 +237,7 @@ export function initCardGrids(): void {
 
   document.addEventListener("astro:page-load", () => {
     teardown();
-    initMusicboxGrid();
+    initGuestbookGrid("musicbox-grid");
     initGuestbookGrid();
     initWorksGrid();
   });

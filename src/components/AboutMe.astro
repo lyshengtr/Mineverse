@@ -4,15 +4,15 @@ import Card from "./Card/index.astro";
 
 const sections = [
   {
-    title: "My major · AI / ML algorithms",
+    title: "My Major · AI / ML Algorithms",
     groups: [
       {
         group: "Directions",
         items: [
           "AIGC",
+          "Multimodal Perception",
           "Super Resolution",
           "Depth Estimation",
-          "Multimodal Perception",
         ],
       },
       { group: "Frameworks", items: ["PyTorch", "ONNX", "TensorRT"] },
@@ -21,7 +21,7 @@ const sections = [
     ],
   },
   {
-    title: "with Agent · into development",
+    title: "With Agent · Into Development",
     groups: [
       {
         group: "Languages",
@@ -37,7 +37,7 @@ const sections = [
       },
       {
         group: "Frameworks",
-        items: ["Flutter", "Qt", "Astro", "Next.js", "Tauri"],
+        items: ["Flutter", "Qt", "Astro", "Next.js", "Tauri", "Electron"],
       },
       { group: "Databases", items: ["SQLite", "Redis", "MongoDB"] },
       {
@@ -58,13 +58,13 @@ const GROUP_LABEL =
 <Card
   colSpan="md:col-span-1"
   rowSpan="md:row-span-6"
-  title="Stack & tools"
+  title="Stack & Tools"
   padding="p-4"
   nsPadY="0.875rem"
   class="flex flex-col"
 >
   <div
-    class="stack-body flex flex-col flex-1 min-h-0 justify-between gap-1 mt-4"
+    class="stack-body flex flex-col flex-1 min-h-0 justify-between gap-1 mt-3"
   >
     {
       sections.map(({ title, groups }, index) => (
@@ -80,7 +80,14 @@ const GROUP_LABEL =
           {groups.map(({ group, items }, groupIndex) => (
             <div class="flex flex-col gap-0.5">
               <span class={GROUP_LABEL}>{group}</span>
-              <div class="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+              <div
+                class:list={[
+                  "flex flex-wrap items-center gap-x-1.5 gap-y-0.5",
+                  index === sections.length - 1 &&
+                    groupIndex === groups.length - 1 &&
+                    "gap-y-1.5",
+                ]}
+              >
                 {items.map((label) => (
                   <span class={CHIP}>{label}</span>
                 ))}
@@ -91,7 +98,7 @@ const GROUP_LABEL =
                         name="pixel-asterisk"
                         class="w-2 h-2 text-primary-500"
                       />
-                      always learning
+                      keep learning
                     </span>
                   )}
               </div>

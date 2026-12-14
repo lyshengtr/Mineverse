@@ -68,10 +68,7 @@ const PILL =
     );
 
   function uses24HourFormat(): boolean {
-    if (use24HourOverride !== null) return use24HourOverride;
-    return !new Intl.DateTimeFormat(navigator.language, { hour: "numeric" })
-      .formatToParts(new Date())
-      .some((part) => part.type === "dayPeriod");
+    return use24HourOverride ?? false;
   }
 
   function getOffsetLabel(from: string, to: string, date: Date): string {
@@ -93,12 +90,7 @@ const PILL =
     const strip = clock.querySelector<HTMLElement>("[data-clock-strip]");
 
     if (time) {
-      time.textContent = formatTimeIn(
-        timezone,
-        date,
-        !use24Hour,
-        navigator.language,
-      );
+      time.textContent = formatTimeIn(timezone, date, !use24Hour);
       time.dateTime = date.toISOString();
     }
     if (zone) zone.textContent = getTimezoneAbbreviation(timezone, date);
@@ -269,7 +261,7 @@ const PILL =
       </div>
     </ClockReading>
 
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2 my-1.5">
       <div class="flex-1 h-px bg-darkslate-400 opacity-40"></div>
       <span
         id="offsetDisplay"

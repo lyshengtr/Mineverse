@@ -232,7 +232,7 @@ const schema = {
         if ((localStorage.getItem("cardBorder") ?? "normal") !== "custom") {
           const savedStyle = localStorage.getItem("portfolioStyle");
           document.body.classList.add(
-            savedStyle && savedStyle !== "default" ? savedStyle : "style-glass",
+            savedStyle && savedStyle !== "default" ? savedStyle : "style-neon",
           );
         }
       } catch {}

@@ -1,6 +1,7 @@
 ---
 import Card from "./Card/index.astro";
-import { Icon } from "astro-icon/components";
+import PixelMoon from "./PixelMoon.astro";
+import PixelSun from "./PixelSun.astro";
 import StyleGlyph from "./StyleGlyph.astro";
 import { STYLES } from "../lib/appearance";
 
@@ -18,8 +19,8 @@ const BTN =
       aria-label="Toggle light mode"
       title="Toggle light mode"
     >
-      <Icon name="pixel-sun" class="mode-icon-light w-5 h-5" />
-      <Icon name="pixel-moon" class="mode-icon-dark w-5 h-5" />
+      <PixelSun class="mode-icon-light" />
+      <PixelMoon class="mode-icon-dark" />
     </button>
 
     <div class="w-px h-6 flex-none bg-darkslate-400 opacity-40"></div>
