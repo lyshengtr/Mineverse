@@ -237,7 +237,7 @@ export function initCardGrids(): void {
 
   document.addEventListener("astro:page-load", () => {
     teardown();
-    initGuestbookGrid("musicbox-grid");
+    initGuestbookGrid("musicstation-grid");
     initGuestbookGrid();
     initWorksGrid();
   });

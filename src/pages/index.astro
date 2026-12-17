@@ -3,8 +3,6 @@ import Layout from "../layouts/Layout.astro";
 import Card from "../components/Card/index.astro";
 import IntroCard from "../components/IntroCard.astro";
 import PartnerCard from "../components/PartnerCard.astro";
-import ThemeChangeCard from "../components/ThemeChangeCard.astro";
-import StyleCard from "../components/StyleCard.astro";
 import TimeZone from "../components/TimeZoneCard.astro";
 import AboutMe from "../components/AboutMe.astro";
 import PixelHeart from "../components/PixelHeart.astro";
@@ -27,13 +25,13 @@ export const prerender = true;
   description={`${SITE.author.fullName} is an algorithm engineer in ${SITE.location.countryName} focused on AI and ML, with research in computer vision and 3D visual perception.`}
 >
   <main
-    class="bento-grid text-darkslate-50 m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,750px)] xl:h-[max(100dvh,720px)] lg:grid-rows-7 lg:grid-cols-4"
+    class="bento-grid text-darkslate-50 m-auto p-2 grid gap-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:grid-cols-2 md:p-6 lg:h-[max(100dvh,750px)] xl:h-[max(100dvh,720px)] lg:grid-rows-[repeat(13,minmax(0,1fr))] lg:grid-cols-4"
   >
     <IntroCard />
     <AboutMe />
     <PartnerCard />
     <TimeZone />
-    <Card href="/works/" colSpan="md:col-span-1" rowSpan="md:row-span-1">
+    <Card href="/works/" colSpan="md:col-span-1" rowSpan="lg:row-span-2">
       <div
         slot="background"
         id="works-bg"
@@ -45,41 +43,43 @@ export const prerender = true;
         <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">WorkSpace</h2>
       </div>
     </Card>
-    <Card href="/musicbox/" colSpan="md:col-span-1" rowSpan="md:row-span-1">
+    <Card href="/musicstation/" colSpan="md:col-span-1" rowSpan="lg:row-span-2">
       <div slot="background" class="absolute inset-0 -z-10 overflow-hidden">
-        <div id="musicbox-grid" class="absolute inset-0"></div>
+        <div id="musicstation-grid" class="absolute inset-0"></div>
       </div>
       <div class="flex-1 flex items-center">
-        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">MusicBox</h2>
+        <h2 class="text-xl md:text-2xl lg:text-xl font-bold m-0">MusicStation</h2>
       </div>
     </Card>
-    <ThemeChangeCard />
-    <StyleCard />
     <Card
-      colSpan="md:col-span-1"
-      rowSpan="md:row-span-1"
+      colSpan="md:col-span-2 lg:col-span-4"
       padding="p-3"
       nsPadY="0.75rem"
     >
       <div
-        class="flex h-full flex-col items-center justify-center gap-0.5 text-2xs text-center"
+        class="flex h-full items-center justify-center whitespace-nowrap text-2xs"
       >
-        <p>Mineverse © {new Date().getFullYear()} Eason Leigh</p>
-        <p class="text-darkslate-300">
-          Made with <PixelHeart size={14} /> and <a
-            class="hit-area underline"
-            href="https://astro.build/"
-            target="_blank"
-            rel="noopener">Astro</a
+        <p class="m-0">
+          <span class="text-darkslate-300">
+            Inspired by <a
+              class="hit-area underline"
+              href="https://gianmarcocavallo.com/"
+              target="_blank"
+              rel="noopener">Gianmarco Cavallo</a
+            ></span
+          ><span
+            class="text-darkslate-300"
           >
-        </p>
-        <p class="text-darkslate-300">
-          Inspired by <a
-            class="hit-area underline"
-            href="https://gianmarcocavallo.com/"
-            target="_blank"
-            rel="noopener">Gianmarco Cavallo</a
+            {" · "}Made with <PixelHeart size={14} /> and <a
+              class="hit-area underline"
+              href="https://astro.build/"
+              target="_blank"
+              rel="noopener">Astro</a
+            ></span
+          ><span
+            class="text-darkslate-300"
           >
+            {" · "}Mineverse © {new Date().getFullYear()} Eason Leigh</span>
         </p>
       </div>
     </Card>

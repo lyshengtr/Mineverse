@@ -2,13 +2,16 @@
 import Card from "./Card/index.astro";
 import Button from "./Button.astro";
 import { Icon } from "astro-icon/components";
+import { Image } from "astro:assets";
 import Tooltip from "./Tooltip/index";
+import PixelMoon from "./PixelMoon.astro";
+import PixelSun from "./PixelSun.astro";
 import { SITE } from "../site-config";
 ---
 
 <Card
   colSpan="md:col-span-2 lg:col-span-3"
-  rowSpan="md:row-span-4"
+  rowSpan="md:row-span-4 lg:row-span-8"
   class="pad-lg"
 >
   <div class="flex w-full h-full items-center">
@@ -92,15 +95,76 @@ import { SITE } from "../site-config";
             >
           </Button>
         </Tooltip>
+        <button
+          id="mode-toggle"
+          type="button"
+          class="mode-btn w-12 h-12 flex-none self-center rounded-full flex items-center justify-center border border-darkslate-400 text-darkslate-300 hover:text-primary-500 hover:border-primary-500 transition-colors duration-200"
+          aria-pressed="false"
+          aria-label="Toggle light mode"
+          title="Toggle light mode"
+        >
+          <PixelSun class="mode-icon-light" />
+          <PixelMoon class="mode-icon-dark" />
+        </button>
       </div>
     </div>
     <div class="hidden md:flex md:flex-col md:items-center md:flex-none">
       <div
         id="intro-avatar"
-        class="w-44 h-44 rounded-full border border-dashed border-darkslate-400 flex items-center justify-center text-2xs text-darkslate-300"
+        class="w-44 h-44 flex-none rounded-full border border-darkslate-400 overflow-hidden bg-white"
       >
-        avatar
+        <Image
+          src={SITE.author.avatar}
+          alt={`${SITE.author.fullName} avatar`}
+          widths={[176, 352]}
+          sizes="176px"
+          loading="eager"
+          class="w-full h-full object-cover"
+        />
       </div>
     </div>
   </div>
 </Card>
+
+<style>
+  .mode-btn {
+    outline: none;
+  }
+  #mode-toggle[aria-pressed="false"] .mode-icon-dark,
+  #mode-toggle[aria-pressed="true"] .mode-icon-light {
+    display: none;
+  }
+</style>
+
+<script>
+  import {
+    activeTheme,
+    applyAppearance,
+    isLightMode,
+    MODE_KEY,
+  } from "../lib/appearance";
+
+  const THEME_COLOR = { dark: "#171717", light: "#f4f7fb" };
+
+  function updateMode() {
+    const light = isLightMode();
+    document
+      .getElementById("mode-toggle")
+      ?.setAttribute("aria-pressed", String(light));
+    document
+      .querySelector('meta[name="theme-color"]')
+      ?.setAttribute("content", light ? THEME_COLOR.light : THEME_COLOR.dark);
+  }
+
+  document.addEventListener("astro:page-load", () => {
+    updateMode();
+    document.getElementById("mode-toggle")?.addEventListener("click", () => {
+      localStorage.setItem(MODE_KEY, isLightMode() ? "dark" : "light");
+      applyAppearance();
+      updateMode();
+      document.dispatchEvent(
+        new CustomEvent("themechange", { detail: { theme: activeTheme() } }),
+      );
+    });
+  });
+</script>

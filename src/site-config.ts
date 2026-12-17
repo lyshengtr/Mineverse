@@ -1,9 +1,14 @@
+import type { ImageMetadata } from "astro";
+import avatar from "./assets/avatar.jpg";
+import yanTangAvatar from "./assets/partners/yan-tang.png";
+import codexAvatar from "./assets/partners/codex.png";
+
 export const DOMAIN = "gianmarcocavallo.com";
 
 type Partner = {
   name: string;
   url: string;
-  avatar: string;
+  avatar?: ImageMetadata;
   email?: string;
   note?: { label: string; url: string };
 };
@@ -19,6 +24,7 @@ export const SITE = {
     fullName: "Eason Leigh",
     shortName: "Eason",
     jobTitle: "Algorithm Engineer",
+    avatar,
   },
   location: {
     countryName: "China",
@@ -29,19 +35,19 @@ export const SITE = {
     github: "https://github.com/lyshengtr",
     email: "lyshengtr@gmail.com",
   },
-  /* avatar: path under public/, e.g. "/partners/codex.png". Empty = initial. */
+  /* avatar: image under src/assets/. Omit to show the name's initial. */
   partners: [
     {
       name: "Yan Tang",
       url: "https://ehehe.cn",
       email: "tangyan@tongji.edu.cn",
-      avatar: "/partners/yan-tang.png",
+      avatar: yanTangAvatar,
     },
     {
       name: "Codex",
       url: "https://github.com/codex",
-      note: { label: "OpenAI's coding agent", url: "https://openai.com/codex" },
-      avatar: "/partners/codex.png",
+      email: "eason.agent@dotmail.com",
+      avatar: codexAvatar,
     },
   ] as Partner[],
   visitedCountries: [

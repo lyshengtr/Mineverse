@@ -83,7 +83,6 @@ const person = {
   "@id": personId,
   name: SITE.author.fullName,
   url: siteUrl.href,
-  image: new URL("/web-app-manifest-512x512.png", siteUrl).href,
   jobTitle: SITE.author.jobTitle,
   email: `mailto:${SITE.links.email}`,
   address: {
@@ -152,12 +151,6 @@ const schema = {
     <script is:inline set:html={headBootstrap} />
     <ClientRouter />
     <meta content="width=device-width, initial-scale=1.0" name="viewport" />
-    <link rel="icon" type="image/png" href="/favicon-96x96.png" sizes="96x96" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="shortcut icon" href="/favicon.ico" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
-    <meta name="apple-mobile-web-app-title" content={SITE.author.fullName} />
-    <link rel="manifest" href="/site.webmanifest" />
     <meta content={Astro.generator} name="generator" />
     <title>{documentTitle}</title>
     <meta content={description} name="description" />
