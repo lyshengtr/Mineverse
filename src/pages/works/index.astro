@@ -1,16 +1,41 @@
 ---
 import { getCollection } from "astro:content";
 import { Image } from "astro:assets";
+import { Icon } from "astro-icon/components";
 import Layout from "../../layouts/Layout.astro";
 import BackLink from "../../components/BackLink.astro";
+import Card from "../../components/Card/index.astro";
 import { formatWorkYears } from "../../lib/helpers";
+import { CARD_FRAME, cssVars } from "../../lib/nine-slice";
 import { SITE } from "../../site-config";
 
 export const prerender = true;
 
-const CHIP =
-  "text-2xs px-1.5 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100";
-const LINK = "text-darkslate-100 underline underline-offset-4 hover:text-darkslate-50";
+const LINK_CHIP =
+  "inline-flex items-center gap-1 text-2xs px-1.5 py-0.5 rounded-full border border-darkslate-400 text-darkslate-100 hover:border-primary-500 hover:text-darkslate-50 transition-colors duration-150";
+
+const LINK_ICONS: Record<string, string> = {
+  paper: "pixel-file-text",
+  code: "pixel-code",
+  dataset: "pixel-database",
+  supplement: "pixel-file-plus",
+  poster: "pixel-image",
+  project: "pixel-folder",
+  live: "pixel-globe",
+  page: "pixel-file-text",
+};
+
+const linkIcon = (label: string) =>
+  LINK_ICONS[label.toLowerCase()] ?? "pixel-globe";
+
+const capitalize = (label: string) =>
+  label.charAt(0).toUpperCase() + label.slice(1);
+
+const nsVars = cssVars({
+  ...CARD_FRAME,
+  "--ns-pad-y": "1rem",
+  "--ns-pad-x": "1rem",
+});
 
 const works = (await getCollection("works")).sort(
   (a, b) =>
@@ -19,149 +44,250 @@ const works = (await getCollection("works")).sort(
 );
 
 if (works.length === 0) return Astro.redirect("/");
+
+const isSelf = (author: string) =>
+  author.replace(/[*†]+$/g, "").trim() === SITE.author.publicationName;
 ---
 
 <Layout
-  title="Works"
-  description="Selected projects I've designed and built"
+  title="WorkSpace"
+  description="Research papers from my graduate studies, along with the small projects I build on the side and related work from peers."
 >
-  <main class="w-full max-w-3xl mx-auto px-6 py-10 text-darkslate-50">
-    <BackLink href="/" class="mb-8" />
+  <main
+    class="bento-grid text-darkslate-50 m-auto p-2 max-w-6xl overflow-x-hidden relative w-full sm:p-4 md:p-6 grid gap-2 md:grid-cols-2 lg:grid-cols-4"
+  >
+    <Card
+      colSpan="md:col-span-2 lg:col-span-4"
+      height="h-auto"
+      padding="p-4 sm:p-6"
+      nsPadY="1.5rem"
+    >
+      <div
+        slot="background"
+        id="works-bg"
+        class="absolute inset-0 overflow-hidden pointer-events-none"
+        aria-hidden="true"
+      >
+      </div>
+      <div class="relative z-10 flex flex-col gap-2">
+        <BackLink href="/" class="mb-2 self-start" />
+        <h1 class="text-2xl md:text-3xl font-bold m-0">WorkSpace</h1>
+        <p class="text-darkslate-300 text-sm m-0">
+          Research papers from my graduate studies, along with the small
+          projects I build on the side and related work from peers.
+        </p>
+      </div>
+    </Card>
 
-    <h1 class="text-4xl font-bold mb-2">Works</h1>
-    <p class="text-darkslate-300 text-sm mb-2">
-      Selected projects I've designed and built.
-    </p>
-    <p class="text-darkslate-300 text-xs italic mb-10">
-      Some projects and details may have been left out for NDA reasons or to
-      keep things simple. I also love exploring and building side projects and
-      experiments, and most of those aren't listed here either. If you'd like my
-      full CV, <a
-        href={`mailto:${SITE.links.email}`}
-        class="underline underline-offset-4 hover:text-darkslate-50">reach out</a
-      >.
-    </p>
-
-    <ul class="flex flex-col gap-3">
+    <ul
+      class="col-span-1 md:col-span-2 lg:col-span-4 flex flex-col gap-2 m-0 p-0 list-none"
+    >
       {
-        works.map(({ id, data }) => (
-          <li
-            class:list={[
-              "work-card relative flex items-center gap-4 overflow-hidden rounded-xl border border-darkslate-400 bg-darkslate-500 p-3 transition-colors duration-150",
-              SITE.works.detailPages &&
-                "work-card--link hover:border-primary-500",
-            ]}
-          >
-            <div class="hidden sm:block w-32 aspect-[16/10] shrink-0 overflow-hidden rounded-lg border border-darkslate-400">
-              {data.logo ? (
-                <div
-                  class:list={[
-                    "work-placeholder w-full h-full flex items-center justify-center p-3",
-                    data.logoBg && "work-placeholder--solid",
-                  ]}
-                  style={data.logoBg && `background:${data.logoBg}`}
-                >
-                  <Image
-                    src={data.logo}
-                    alt={`${data.title} logo`}
-                    class="max-w-full max-h-full w-auto h-auto object-contain"
-                    width={208}
-                  />
-                </div>
-              ) : data.cover ? (
-                <Image
-                  src={data.cover}
-                  alt=""
-                  class="w-full h-full object-cover object-top"
-                  widths={[256, 512]}
-                  sizes="128px"
-                />
-              ) : (
-                <div class="work-placeholder w-full h-full flex items-center justify-center">
-                  <span class="text-2xl font-bold text-darkslate-100">
-                    {data.title.charAt(0)}
-                  </span>
-                </div>
-              )}
-            </div>
-            <div class="flex min-w-0 flex-1 flex-col gap-1.5">
-              <div class="flex items-baseline justify-between gap-4">
-                <div class="flex min-w-0 items-center gap-2">
-                  <h2 class="text-base font-bold m-0 truncate">
-                    {SITE.works.detailPages ? (
-                      <a
-                        href={`/works/${id}/`}
-                        class="after:absolute after:inset-0 after:content-['']"
-                      >
-                        {data.title}
-                      </a>
-                    ) : (
-                      data.title
-                    )}
-                  </h2>
-                  <span
+        works.map(({ id, data }) => {
+          const isPaper = data.type === "paper";
+          const abstractId = `abstract-${id}`;
+          const links = Object.entries({
+            ...(data.url ? { live: data.url } : {}),
+            ...(data.repo ? { code: data.repo } : {}),
+            ...data.links,
+          });
+
+          return (
+            <li
+              class:list={[
+                "work-card card group relative flex items-center gap-4 overflow-hidden rounded-lg border border-darkslate-400 bg-darkslate-500 shadow-lg p-4 transition-[border-color,box-shadow,background-color,transform] duration-150 ease-out card--ns",
+                SITE.works.detailPages &&
+                  "work-card--link hover:border-primary-500",
+              ]}
+              style={nsVars}
+            >
+              <div class="hidden sm:block w-32 aspect-[16/10] shrink-0 overflow-hidden rounded-lg border border-darkslate-400">
+                {data.logo ? (
+                  <div
                     class:list={[
-                      "shrink-0 text-2xs uppercase tracking-wider px-1.5 py-0.5 rounded border",
-                      data.personal
-                        ? "border-primary-500 text-primary-500"
-                        : "border-darkslate-400 text-darkslate-300",
+                      "work-placeholder w-full h-full flex items-center justify-center p-3",
+                      data.logoBg && "work-placeholder--solid",
                     ]}
+                    style={data.logoBg && `background:${data.logoBg}`}
                   >
-                    {data.personal ? "Personal" : "Professional"}
-                  </span>
-                </div>
-                <span class="text-xs text-darkslate-300 shrink-0">
-                  {formatWorkYears(data)}
-                </span>
-              </div>
-              {SITE.works.descriptions ? (
-                <p class="text-xs text-darkslate-100 m-0 line-clamp-2">
-                  {data.role && (
-                    <span class="text-darkslate-300">{data.role} · </span>
-                  )}
-                  {data.description}
-                </p>
-              ) : (
-                data.role && (
-                  <p class="text-xs text-darkslate-300 m-0">{data.role}</p>
-                )
-              )}
-              <div class="flex flex-wrap items-center gap-1.5">
-                {data.stack.map((label) => (
-                  <span class={CHIP}>{label}</span>
-                ))}
-                {(data.url || data.repo) && (
-                  <span class="relative z-10 ml-auto flex gap-3 text-xs">
-                    {data.url && (
-                      <a
-                        href={data.url}
-                        target="_blank"
-                        rel="noopener"
-                        class={LINK}
-                      >
-                        Live ↗
-                      </a>
-                    )}
-                    {data.repo && (
-                      <a
-                        href={data.repo}
-                        target="_blank"
-                        rel="noopener"
-                        class={LINK}
-                      >
-                        Source ↗
-                      </a>
-                    )}
-                  </span>
+                    <Image
+                      src={data.logo}
+                      alt={`${data.title} logo`}
+                      class="max-w-full max-h-full w-auto h-auto object-contain"
+                      width={208}
+                    />
+                  </div>
+                ) : data.cover ? (
+                  <Image
+                    src={data.cover}
+                    alt=""
+                    class="w-full h-full object-cover object-top"
+                    widths={[256, 512]}
+                    sizes="128px"
+                  />
+                ) : (
+                  <div class="work-placeholder w-full h-full flex items-center justify-center">
+                    <span class="text-2xl font-bold text-darkslate-100">
+                      {data.title.charAt(0)}
+                    </span>
+                  </div>
                 )}
               </div>
-            </div>
-          </li>
-        ))
+              <div class="flex min-w-0 flex-1 flex-col gap-1.5">
+                <div class="flex items-baseline justify-between gap-4">
+                  <div class="flex min-w-0 items-center gap-2">
+                    <h2 class="text-base font-bold m-0 leading-snug">
+                      {SITE.works.detailPages ? (
+                        <a
+                          href={`/works/${id}/`}
+                          class="after:absolute after:inset-0 after:content-['']"
+                        >
+                          {data.title}
+                        </a>
+                      ) : (
+                        data.title
+                      )}
+                    </h2>
+                    {!isPaper && (
+                      <span
+                        class:list={[
+                          "shrink-0 text-2xs uppercase tracking-wider px-1.5 py-0.5 rounded border",
+                          data.personal
+                            ? "border-primary-500 text-primary-500"
+                            : "border-darkslate-400 text-darkslate-300",
+                        ]}
+                      >
+                        {data.personal ? "Personal" : "Professional"}
+                      </span>
+                    )}
+                  </div>
+                  <span class="text-xs text-darkslate-300 shrink-0">
+                    {formatWorkYears(data)}
+                  </span>
+                </div>
+                {isPaper ? (
+                  <>
+                    {data.authors.length > 0 && (
+                      <p class="text-[13px] text-darkslate-200 m-0 leading-relaxed">
+                        {data.authors.map((author, index) => (
+                          <>
+                            {index > 0 && ", "}
+                            {isSelf(author) ? (
+                              <strong class="font-bold text-darkslate-50">
+                                {author}
+                              </strong>
+                            ) : (
+                              author
+                            )}
+                          </>
+                        ))}
+                      </p>
+                    )}
+                    {data.venue && (
+                      <p class="text-xs text-darkslate-300 m-0">
+                        {data.venue}
+                        {(data.venueAbbr || data.highlight) && (
+                          <>
+                            {" ("}
+                            {data.venueAbbr && `${data.venueAbbr} `}
+                            {data.year}
+                            {data.highlight && (
+                              <>
+                                , <strong class="font-semibold">Highlight</strong>
+                              </>
+                            )}
+                            {")"}
+                          </>
+                        )}
+                      </p>
+                    )}
+                  </>
+                ) : SITE.works.descriptions ? (
+                  <p class="text-xs text-darkslate-100 m-0 line-clamp-2">
+                    {data.role && (
+                      <span class="text-darkslate-300">{data.role} · </span>
+                    )}
+                    {data.description}
+                  </p>
+                ) : (
+                  data.role && (
+                    <p class="text-xs text-darkslate-300 m-0">{data.role}</p>
+                  )
+                )}
+                <div class="flex flex-wrap items-center gap-1.5">
+                  {links.map(([label, href]) => (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noopener"
+                      class={LINK_CHIP}
+                    >
+                      <Icon
+                        name={linkIcon(label)}
+                        class="w-3 h-3 shrink-0"
+                      />
+                      {capitalize(label)}
+                    </a>
+                  ))}
+                  {data.abstract && (
+                    <button
+                      type="button"
+                      class="abstract-toggle ml-auto inline-flex items-center gap-1 px-2 py-0.5 text-2xs border rounded cursor-pointer"
+                      aria-expanded="false"
+                      aria-controls={abstractId}
+                      data-abstract-toggle
+                    >
+                      abstract
+                      <Icon
+                        name="pixel-plus"
+                        class="w-2.5 h-2.5 transition-transform duration-150"
+                      />
+                    </button>
+                  )}
+                </div>
+                {data.abstract && (
+                  <div
+                    id={abstractId}
+                    class="abstract-panel mt-1 pt-2.5 border-t border-darkslate-400 text-xs leading-relaxed text-darkslate-200"
+                    hidden
+                  >
+                    {data.abstract}
+                  </div>
+                )}
+              </div>
+            </li>
+          );
+        })
       }
     </ul>
   </main>
 </Layout>
+
+<script>
+  import { initCardGrids } from "../../lib/card-grids";
+
+  initCardGrids();
+
+  function bindAbstractToggles() {
+    document
+      .querySelectorAll<HTMLButtonElement>("[data-abstract-toggle]")
+      .forEach((button) => {
+        if (button.dataset.bound) return;
+        button.dataset.bound = "true";
+        button.addEventListener("click", () => {
+          const panelId = button.getAttribute("aria-controls");
+          const panel = panelId ? document.getElementById(panelId) : null;
+          if (!panel) return;
+          const expanded = button.getAttribute("aria-expanded") === "true";
+          button.setAttribute("aria-expanded", String(!expanded));
+          panel.hidden = expanded;
+        });
+      });
+  }
+
+  document.addEventListener("astro:page-load", bindAbstractToggles);
+  bindAbstractToggles();
+</script>
 
 <style>
   .work-card img,
@@ -172,6 +298,31 @@ if (works.length === 0) return Astro.redirect("/");
   .work-card--link:hover img,
   .work-card--link:hover .work-placeholder {
     transform: scale(1.05);
+  }
+
+  .abstract-toggle[aria-expanded="true"] :global(svg) {
+    transform: rotate(45deg);
+  }
+
+  .abstract-panel:not([hidden]) {
+    animation: abstract-in 0.18s ease-out;
+  }
+
+  @keyframes abstract-in {
+    from {
+      opacity: 0;
+      transform: translateY(-4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .abstract-panel:not([hidden]) {
+      animation: none;
+    }
   }
 
   .work-placeholder {

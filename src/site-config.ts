@@ -22,6 +22,7 @@ export const SITE = {
     firstName: "Eason",
     lastName: "Leigh",
     fullName: "Eason Leigh",
+    publicationName: "Yusheng Li",
     shortName: "Eason",
     jobTitle: "Algorithm Engineer",
     avatar,
