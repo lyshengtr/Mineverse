@@ -227,7 +227,8 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
 }
 
-.style-glass .card * {
+.style-glass .card *,
+.style-glass .theme-card-font * {
   font-family:
     -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", sans-serif !important;
 }
@@ -282,6 +283,7 @@
 }
 
 .style-sharp .card *,
+.style-sharp .theme-card-font *,
 .style-sharp .bg-neutral-900 {
   font-family: "Helvetica Neue", Helvetica, Arial, sans-serif !important;
 }
@@ -343,7 +345,8 @@
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary-500) 15%, transparent) !important;
 }
 
-.style-neon .card * {
+.style-neon .card *,
+.style-neon .theme-card-font * {
   font-family:
     "Trebuchet MS", "Century Gothic", "Gill Sans", sans-serif !important;
 }

@@ -39,7 +39,7 @@ function Tooltip(props: Props) {
     messages[Math.min(clickCount(), messages.length - 1)];
 
   return (
-    <div class={`h-full relative inline-block ${props.class ?? ""}`}>
+    <div class={`relative flex self-stretch ${props.class ?? ""}`}>
       <div
         class="h-full"
         onPointerDown={() => {

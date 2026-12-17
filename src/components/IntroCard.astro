@@ -4,8 +4,6 @@ import Button from "./Button.astro";
 import { Icon } from "astro-icon/components";
 import { Image } from "astro:assets";
 import Tooltip from "./Tooltip/index";
-import PixelMoon from "./PixelMoon.astro";
-import PixelSun from "./PixelSun.astro";
 import { SITE } from "../site-config";
 ---
 
@@ -65,7 +63,7 @@ import { SITE } from "../site-config";
           </span>
         </p>
       </div>
-      <div class="flex gap-2 lg:gap-4">
+      <div class="flex flex-wrap gap-2 lg:gap-4 sm:h-12">
         <a
           href={SITE.links.github}
           aria-label="github profile"
@@ -73,7 +71,7 @@ import { SITE } from "../site-config";
           rel="me noopener"
         >
           <Button aria-label="github profile">
-            <Icon name="pixel-github" />
+            <Icon name="lucide-github" />
             <span class="sr-only" data-umami-event="github button"
               >GitHub Profile</span
             >
@@ -81,31 +79,68 @@ import { SITE } from "../site-config";
         </a>
         <a href={`mailto:${SITE.links.email}`} aria-label="send an email">
           <Button aria-label="send an email">
-            <Icon name="pixel-mail" />
+            <Icon name="lucide-mail" />
             <span class="sr-only" data-umami-event="email button"
               >{SITE.links.email}</span
             >
           </Button>
         </a>
+        <a
+          href={SITE.links.bilibili}
+          aria-label="bilibili profile"
+          target="_blank"
+          rel="noopener"
+        >
+          <Button aria-label="bilibili profile">
+            <Icon name="simple-bilibili" />
+            <span class="sr-only" data-umami-event="bilibili button"
+              >Bilibili</span
+            >
+          </Button>
+        </a>
+        <a
+          href={SITE.links.netease}
+          aria-label="netease cloud music artist"
+          target="_blank"
+          rel="noopener"
+        >
+          <Button aria-label="netease cloud music artist">
+            <Icon name="simple-netease-cloud-music" />
+            <span class="sr-only" data-umami-event="netease music button"
+              >NetEase Cloud Music</span
+            >
+          </Button>
+        </a>
+        <a
+          href={SITE.links.x}
+          aria-label="x profile"
+          target="_blank"
+          rel="me noopener"
+        >
+          <Button aria-label="x profile">
+            <Icon name="simple-x" />
+            <span class="sr-only" data-umami-event="x button">X</span>
+          </Button>
+        </a>
         <Tooltip client:visible>
           <Button aria-label="easter egg btn">
-            <Icon name="pixel-laugh" />
+            <Icon name="lucide-smile" />
             <span class="sr-only" data-umami-event="Easter egg button"
               >Easter egg button</span
             >
           </Button>
         </Tooltip>
-        <button
+        <Button
           id="mode-toggle"
           type="button"
-          class="mode-btn w-12 h-12 flex-none self-center rounded-full flex items-center justify-center border border-darkslate-400 text-darkslate-300 hover:text-primary-500 hover:border-primary-500 transition-colors duration-200"
+          class="mode-btn"
           aria-pressed="false"
           aria-label="Toggle light mode"
           title="Toggle light mode"
         >
-          <PixelSun class="mode-icon-light" />
-          <PixelMoon class="mode-icon-dark" />
-        </button>
+          <Icon name="lucide-sun" class="mode-icon-light" />
+          <Icon name="lucide-moon" class="mode-icon-dark" />
+        </Button>
       </div>
     </div>
     <div class="hidden md:flex md:flex-col md:items-center md:flex-none">

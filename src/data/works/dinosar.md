@@ -27,5 +27,5 @@ abstract: >-
   SOC-40, transferring to classification, few-shot recognition, detection,
   segmentation, and image-text retrieval.
 cover: ../../assets/works/dinosar-cover.png
-order: 1
+order: 2
 ---

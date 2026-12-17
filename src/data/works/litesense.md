@@ -40,5 +40,5 @@ abstract: >-
   challenging cases surpassing—Intel RealSense. All the relevant source codes
   and the collected dataset are available at GitHub.
 cover: ../../assets/works/litesense-cover.png
-order: 2
+order: 1
 ---

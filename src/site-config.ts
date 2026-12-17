@@ -35,6 +35,9 @@ export const SITE = {
   links: {
     github: "https://github.com/lyshengtr",
     email: "lyshengtr@gmail.com",
+    netease: "https://music.163.com/#/artist?id=53318726",
+    bilibili: "https://space.bilibili.com/686983142/upload/video",
+    x: "https://x.com/lyshengtr",
   },
   /* avatar: image under src/assets/. Omit to show the name's initial. */
   partners: [
